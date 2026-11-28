@@ -20,18 +20,37 @@ app.get('/health', (req, res) => res.send('ok'));
 // Instagram görseli buradan çeker: herkese açık, dosya adları rastgele
 app.use('/cikti', express.static(cfg.RENDERS_DIR, { index: false }));
 
-// Basit şifre koruması (Railway'de ADMIN_PASSWORD tanımlanmalı)
+// Şifre koruması: giriş sayfası + imzalı çerez (Railway'de ADMIN_PASSWORD tanımlanmalı)
+const SECRET = crypto.createHash('sha256').update('sp:' + cfg.ADMIN_USER + ':' + cfg.ADMIN_PASSWORD).digest();
+const sign = (v) => v + '.' + crypto.createHmac('sha256', SECRET).update(v).digest('hex');
+const eq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+function readCookie(req) {
+  const m = (req.headers.cookie || '').match(/(?:^|;\s*)sp_oturum=([^;]+)/);
+  if (!m) return false;
+  const v = decodeURIComponent(m[1]); const i = v.lastIndexOf('.');
+  if (i < 0 || !eq(sign(v.slice(0, i)), v)) return false;
+  return Number(v.slice(0, i)) > Date.now();
+}
+app.use(express.urlencoded({ extended: false }));
+app.get('/giris', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'giris.html')));
+app.post('/giris', (req, res) => {
+  if (cfg.ADMIN_PASSWORD && eq(req.body.user || '', cfg.ADMIN_USER) && eq(req.body.password || '', cfg.ADMIN_PASSWORD)) {
+    const exp = String(Date.now() + 30 * 24 * 3600 * 1000);
+    res.set('Set-Cookie', `sp_oturum=${encodeURIComponent(sign(exp))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${30 * 24 * 3600}${req.secure || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`);
+    return res.redirect('/');
+  }
+  res.redirect('/giris?hata=1');
+});
+app.get('/cikis', (req, res) => { res.set('Set-Cookie', 'sp_oturum=; Path=/; Max-Age=0'); res.redirect('/giris'); });
 app.use((req, res, next) => {
   if (!cfg.ADMIN_PASSWORD) {
     // İnternette şifresiz panel açık kalmasın
     if (process.env.RAILWAY_ENVIRONMENT) return res.status(503).send('Panel kilitli: Railway Variables bölümüne ADMIN_PASSWORD ekleyin.');
     return next();
   }
-  const [type, b64] = (req.headers.authorization || '').split(' ');
-  const [u, ...p] = type === 'Basic' ? Buffer.from(b64 || '', 'base64').toString().split(':') : [];
-  const eq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
-  if (u !== undefined && eq(u, cfg.ADMIN_USER) && eq(p.join(':'), cfg.ADMIN_PASSWORD)) return next();
-  res.set('WWW-Authenticate', 'Basic realm="Sosyal Paylasim"').status(401).send('Giriş gerekli');
+  if (readCookie(req)) return next();
+  if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'Giriş gerekli' });
+  res.redirect('/giris');
 });
 
 app.use(express.static(path.join(__dirname, '..', 'public')));

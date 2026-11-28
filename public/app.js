@@ -5,7 +5,7 @@ let CITIES = [];
 function toast(msg, ms = 3500) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = 'none'), ms); }
 async function api(url, opts = {}) {
   if (opts.json) { opts.body = JSON.stringify(opts.json); opts.headers = { 'Content-Type': 'application/json' }; }
-  const r = await fetch(url, opts); const j = await r.json().catch(() => ({}));
+  const r = await fetch(url, opts); if (r.status === 401) { location.href = '/giris'; return; } const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || r.statusText); return j;
 }
 const busy = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (e) { toast('Hata: ' + e.message, 6000); } finally { btn.disabled = false; } };
