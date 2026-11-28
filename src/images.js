@@ -20,7 +20,7 @@ async function fromUnsplash(q) {
     { Authorization: `Client-ID ${keys.unsplash}` });
   return j.results.filter((p) => p.width >= MIN_W).map((p) => ({
     id: 'unsplash:' + p.id,
-    url: p.urls.raw + '&w=2000&q=85&fm=jpg',
+    url: p.urls.raw + '&w=2400&q=90&fm=jpg',
     ping: p.links.download_location, // Unsplash kuralı: indirmeyi bildir
     credit: `Fotoğraf: ${p.user.name} / Unsplash`,
     score: p.likes || 0,
@@ -33,9 +33,9 @@ async function fromPexels(q) {
     { Authorization: keys.pexels });
   return j.photos.filter((p) => p.width >= MIN_W).map((p) => ({
     id: 'pexels:' + p.id,
-    url: p.src.large2x || p.src.original,
+    url: p.src.original + '?auto=compress&w=2400',
     credit: `Fotoğraf: ${p.photographer} / Pexels`,
-    score: 50,
+    score: 60 + Math.min(40, Math.round(p.width / 200)),
   }));
 }
 
@@ -50,25 +50,35 @@ async function fromPixabay(q) {
   }));
 }
 
-// Wikimedia Commons: sadece serbest lisanslar (CC0, kamu malı, CC BY, CC BY-SA)
-async function fromWikimedia(q) {
-  const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=40'
-    + `&gsrsearch=${encodeURIComponent(q + ' filetype:bitmap')}&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=2000`;
+// Wikimedia Commons: yalnızca topluluğun "Kaliteli görsel" seçtiği fotoğraflar ve serbest lisanslar
+async function wikimediaSearch(q, extra) {
+  const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=50'
+    + `&gsrsearch=${encodeURIComponent(q + ' filetype:bitmap ' + extra)}&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=2400`;
   const j = await getJson(url);
-  const pages = Object.values((j.query && j.query.pages) || {});
+  return Object.values((j.query && j.query.pages) || {});
+}
+
+async function fromWikimedia(q) {
   const ok = /^(cc0|public domain|pd|cc by(-sa)? [\d.]+)/i;
+  const pages = (await wikimediaSearch(q, 'incategory:Quality_images'))
+    .concat(await wikimediaSearch(q, 'incategory:Featured_pictures_on_Wikimedia_Commons'));
+  const seen = new Set();
   return pages.map((p) => {
+    if (seen.has(p.pageid)) return null; seen.add(p.pageid);
     const ii = p.imageinfo && p.imageinfo[0];
-    if (!ii || ii.width < MIN_W || ii.height < 700) return null;
+    if (!ii || ii.width < 2000 || ii.height < 1300) return null;
     const md = ii.extmetadata || {};
     const lic = (md.LicenseShortName && md.LicenseShortName.value) || '';
     if (!ok.test(lic)) return null;
+    // Eski/tarihi fotoğrafları ele (1990 öncesi)
+    const date = ((md.DateTimeOriginal && md.DateTimeOriginal.value) || '').match(/\b(1[89]\d\d)\b/);
+    if (date && Number(date[1]) < 1990) return null;
     const artist = ((md.Artist && md.Artist.value) || 'Wikimedia').replace(/<[^>]+>/g, '').trim();
     return {
       id: 'wikimedia:' + p.pageid,
       url: ii.thumburl || ii.url,
       credit: `Fotoğraf: ${artist} / Wikimedia Commons (${lic})`,
-      score: 20,
+      score: 30,
     };
   }).filter(Boolean);
 }
@@ -86,7 +96,7 @@ async function findCandidates(query) {
 async function fetchNewLandscape(cityName) {
   cities.ensureCity(cityName);
   const meta = cities.readMeta(cityName);
-  const queries = meta.query ? [meta.query] : [`${cityName} landscape`, `${cityName} city`, cityName];
+  const queries = meta.query ? [meta.query] : [cityName, `${cityName} landscape`, `${cityName} city`];
   let picked = null; let errors = [];
   for (const q of queries) {
     const { list, errors: e } = await findCandidates(q);

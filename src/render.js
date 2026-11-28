@@ -141,7 +141,7 @@ async function renderCity(cityName, opts = {}) {
   ctx.fillText(headline, W - m - 45, 1125);
   ctx.restore();
 
-  const buf = await c.encode('jpeg', 92);
+  const buf = await c.encode('jpeg', 95);
   const file = `${crypto.randomBytes(12).toString('hex')}.jpg`; // tahmin edilemez ad: Instagram'ın çekmesi için herkese açık
   fs.writeFileSync(path.join(RENDERS_DIR, file), buf);
   return file;
