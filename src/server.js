@@ -22,7 +22,11 @@ app.use('/cikti', express.static(cfg.RENDERS_DIR, { index: false }));
 
 // Basit şifre koruması (Railway'de ADMIN_PASSWORD tanımlanmalı)
 app.use((req, res, next) => {
-  if (!cfg.ADMIN_PASSWORD) return next();
+  if (!cfg.ADMIN_PASSWORD) {
+    // İnternette şifresiz panel açık kalmasın
+    if (process.env.RAILWAY_ENVIRONMENT) return res.status(503).send('Panel kilitli: Railway Variables bölümüne ADMIN_PASSWORD ekleyin.');
+    return next();
+  }
   const [type, b64] = (req.headers.authorization || '').split(' ');
   const [u, ...p] = type === 'Basic' ? Buffer.from(b64 || '', 'base64').toString().split(':') : [];
   const eq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
