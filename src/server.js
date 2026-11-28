@@ -32,6 +32,7 @@ function readCookie(req) {
   return Number(v.slice(0, i)) > Date.now();
 }
 app.use(express.urlencoded({ extended: false }));
+app.get('/style.css', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'style.css')));
 app.get('/giris', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'giris.html')));
 app.post('/giris', (req, res) => {
   if (cfg.ADMIN_PASSWORD && eq(req.body.user || '', cfg.ADMIN_USER) && eq(req.body.password || '', cfg.ADMIN_PASSWORD)) {
