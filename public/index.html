@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sosyal Paylaşım</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Sosyal Paylaşım</h1>
+  <nav>
+    <button data-tab="sehirler" class="active">Şehirler</button>
+    <button data-tab="gonderiler">Gönderiler</button>
+    <button data-tab="ayarlar">Ayarlar</button>
+  </nav>
+</header>
+
+<main>
+  <section id="sehirler" class="tab active">
+    <form id="yeniSehir" class="row">
+      <input name="name" placeholder="Şehir veya ülke adı (ör. İzmir)" required>
+      <button>Klasör ekle ve görsel bul</button>
+    </form>
+    <div id="sehirListe" class="grid"></div>
+  </section>
+
+  <section id="gonderiler" class="tab">
+    <form id="planla" class="card">
+      <h2>Yeni gönderi planla</h2>
+      <label>Şehir <select name="city" required></select></label>
+      <label>Tarih ve saat <input type="datetime-local" name="when" required></label>
+      <label>Açıklama <textarea name="caption" rows="6" placeholder="Boş bırakılırsa şablondan oluşturulur"></textarea></label>
+      <div class="row">
+        <label class="chk"><input type="checkbox" name="facebook" checked> Facebook</label>
+        <label class="chk"><input type="checkbox" name="instagram" checked> Instagram</label>
+      </div>
+      <button>Planla</button>
+    </form>
+    <div id="gonderiListe"></div>
+  </section>
+
+  <section id="ayarlar" class="tab">
+    <div class="card">
+      <h2>Logo</h2>
+      <p>Tasarımın üstünde ve altında görünen logo (şeffaf PNG önerilir).</p>
+      <form id="logoForm" class="row"><input type="file" name="file" accept="image/*" required><button>Yükle</button></form>
+      <p id="logoDurum"></p>
+    </div>
+    <div class="card">
+      <h2>Açıklama şablonu</h2>
+      <p class="muted">{SEHIR_EK} → KAYSERİ’YE, {Sehir} → Kayseri, {sehir_etiket} → kayseri</p>
+      <textarea id="captionTemplate" rows="7"></textarea>
+      <label class="chk"><input type="checkbox" id="addCredit"> Fotoğrafçıya teşekkür satırını ekle (Unsplash/Pexels/Wikimedia için önerilir)</label>
+      <button id="ayarKaydet">Kaydet</button>
+    </div>
+    <div class="card">
+      <h2>Bağlantılar</h2>
+      <div id="baglantilar"></div>
+      <button id="metaKontrol">Facebook / Instagram bağlantısını test et</button>
+      <pre id="metaSonuc"></pre>
+    </div>
+  </section>
+</main>
+
+<dialog id="onizleme"><img alt="Önizleme"><form method="dialog"><button>Kapat</button></form></dialog>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

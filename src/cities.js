@@ -1,0 +1,71 @@
+// Şehir klasörleri: data/sehirler/<Şehir>/{manzara,sevkiyat}/ + city.json
+const fs = require('fs');
+const path = require('path');
+const { CITIES_DIR } = require('./config');
+
+const IMG_RE = /\.(jpe?g|png|webp)$/i;
+fs.mkdirSync(CITIES_DIR, { recursive: true });
+
+function safeName(name) {
+  const n = String(name || '').trim().replace(/\s+/g, ' ');
+  if (!n || n.length > 60 || /[\/\\:*?"<>|]/.test(n) || n.startsWith('.')) {
+    throw new Error('Geçersiz klasör adı');
+  }
+  return n;
+}
+
+function cityDir(name) { return path.join(CITIES_DIR, safeName(name)); }
+
+function ensureCity(name) {
+  const dir = cityDir(name);
+  fs.mkdirSync(path.join(dir, 'manzara'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'sevkiyat'), { recursive: true });
+  return dir;
+}
+
+function readMeta(name) {
+  const file = path.join(cityDir(name), 'city.json');
+  let meta = {};
+  try { meta = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+  return { name: safeName(name), ek: '', query: '', active: null, used: [], credits: {}, sevkiyat: [], ...meta };
+}
+
+function writeMeta(name, meta) {
+  ensureCity(name);
+  fs.writeFileSync(path.join(cityDir(name), 'city.json'), JSON.stringify(meta, null, 2));
+}
+
+function listImages(name, sub) {
+  const dir = path.join(cityDir(name), sub);
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir)
+    .filter((f) => IMG_RE.test(f))
+    .map((f) => ({ file: f, mtime: fs.statSync(path.join(dir, f)).mtimeMs }))
+    .sort((a, b) => b.mtime - a.mtime)
+    .map((x) => x.file);
+}
+
+function listCities() {
+  return fs.readdirSync(CITIES_DIR, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && !d.name.startsWith('.'))
+    .map((d) => d.name)
+    .sort((a, b) => a.localeCompare(b, 'tr'))
+    .map((name) => {
+      ensureCity(name);
+      const meta = readMeta(name);
+      const manzara = listImages(name, 'manzara');
+      const sevkiyat = listImages(name, 'sevkiyat');
+      const active = meta.active && manzara.includes(meta.active) ? meta.active : manzara[0] || null;
+      const chosen = (meta.sevkiyat || []).filter((f) => sevkiyat.includes(f));
+      for (const f of sevkiyat) if (chosen.length < 2 && !chosen.includes(f)) chosen.push(f);
+      return { ...meta, active, manzara, sevkiyatFiles: sevkiyat, sevkiyat: chosen, credit: active ? meta.credits[active] || null : null };
+    });
+}
+
+function getCity(name) {
+  const c = listCities().find((x) => x.name === safeName(name));
+  if (!c) throw new Error('Şehir bulunamadı: ' + name);
+  return c;
+}
+
+module.exports = { safeName, cityDir, ensureCity, readMeta, writeMeta, listImages, listCities, getCity };
