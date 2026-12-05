@@ -8,7 +8,7 @@ const cfg = require('./config');
 const db = require('./db');
 const cities = require('./cities');
 const settings = require('./settings');
-const { fetchNewLandscape } = require('./images');
+const { fetchNewLandscape, candidatesFor, pickCandidate } = require('./images');
 const { renderCity } = require('./render');
 const { publish, tick, buildCaption } = require('./publisher');
 const { checkConnection } = require('./meta');
@@ -85,6 +85,17 @@ app.post('/api/sehirler', wrap(async (req, res) => {
 }));
 
 app.post('/api/sehirler/:name/yeni-gorsel', wrap(async (req, res) => res.json(await fetchNewLandscape(req.params.name))));
+
+app.get('/api/sehirler/:name/adaylar', wrap(async (req, res) => {
+  const { list, errors } = await candidatesFor(req.params.name, { fresh: req.query.yenile === '1' });
+  const used = new Set(cities.readMeta(req.params.name).used);
+  res.json({
+    errors,
+    list: list.map((c) => ({ id: c.id, thumb: c.thumb || c.url, source: c.source, credit: c.credit, w: c.w, h: c.h, used: used.has(c.id) })),
+  });
+}));
+
+app.post('/api/sehirler/:name/sec', wrap(async (req, res) => res.json(await pickCandidate(req.params.name, String(req.body.id || '')))));
 
 app.patch('/api/sehirler/:name', wrap((req, res) => {
   const meta = cities.readMeta(req.params.name);

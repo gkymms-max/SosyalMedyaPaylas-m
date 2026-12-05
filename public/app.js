@@ -277,7 +277,7 @@ function renderCities() {
     const [st, stText] = cityStatus(c);
     return `<article class="city" data-city="${esc(c.name)}">
       <div class="cover">${c.active ? `<img loading="lazy" src="${cityImg(c.name, 'manzara', c.active, 480)}" alt="">` : `<div class="noimg">${icon('image')}</div>`}
-        <div class="tools"><button class="icon-btn" data-c="preview" title="Tasarımı önizle">${icon('eye')}</button><button class="icon-btn" data-c="newimg" title="Yeni manzara bul">${icon('refresh')}</button><button class="icon-btn" data-c="delcity" title="Klasörü gizle">${icon('trash')}</button></div>
+        <div class="tools"><button class="icon-btn" data-c="preview" title="Tasarımı önizle">${icon('eye')}</button><button class="icon-btn" data-c="gallery" title="Galeriden seç">${icon('grid')}</button><button class="icon-btn" data-c="newimg" title="Rastgele yeni manzara">${icon('refresh')}</button><button class="icon-btn" data-c="delcity" title="Klasörü gizle">${icon('trash')}</button></div>
         ${c.credit ? `<div class="credit">${esc(c.credit)}</div>` : ''}</div>
       <div class="city-b">
         <div class="city-t"><h3>${esc(c.name)}</h3><span class="badge b-${st}">${stText}</span></div>
@@ -289,7 +289,7 @@ function renderCities() {
           <label class="field">Ek (boş = otomatik)<input data-f="ek" value="${esc(c.ek)}" placeholder="ya, ye, a, e"></label>
           <label class="field">Görsel arama kelimesi<input data-f="query" value="${esc(c.query)}" placeholder="${esc(c.name)}"></label>
           <button class="btn ghost sm" data-c="save">Kaydet</button></div></details>
-        <div class="city-f"><button class="btn ghost sm" data-c="preview">${icon('eye')}Önizle</button><button class="btn primary sm" data-new-post data-city="${esc(c.name)}" ${st !== 'ready' ? 'disabled' : ''}>${icon('calendar')}Planla</button></div>
+        <div class="city-f"><button class="btn ghost sm" data-c="gallery">${icon('image')}Manzara seç</button><button class="btn ghost sm" data-c="preview">${icon('eye')}Önizle</button><button class="btn primary sm" data-new-post data-city="${esc(c.name)}" ${st !== 'ready' ? 'disabled' : ''}>${icon('calendar')}Planla</button></div>
       </div></article>`;
   }).join('') || `<div class="card" style="grid-column:1/-1">${emptyState(state.q ? 'Sonuç yok' : 'Henüz şehir yok', state.q ? 'Aramayı değiştirmeyi deneyin.' : 'Bir şehir ekleyin; manzara görseli otomatik bulunur.', state.q ? '' : `<br><button class="btn primary sm" onclick="$('#addCityBtn').click()">${icon('plus')}Şehir ekle</button>`)}</div>`;
 }
@@ -298,6 +298,7 @@ $('#cities').addEventListener('click', async (e) => {
   const c = CITIES.find((x) => x.name === name); const t = e.target.closest('[data-c],[data-s],[data-m],[data-ds],[data-dm]'); if (!t) return;
   const act = t.dataset.c;
   if (act === 'preview') return busy(t, async () => { const r = await api(`/api/onizleme/${n}`, { method: 'POST' }); showImage('/cikti/' + r.file); });
+  if (act === 'gallery') return openGallery(name);
   if (act === 'newimg') return busy(t, async () => { await api(`/api/sehirler/${n}/yeni-gorsel`, { method: 'POST' }); toast(`${name} için yeni manzara bulundu`); await refresh(); });
   if (act === 'save') return busy(t, async () => { await api(`/api/sehirler/${n}`, { method: 'PATCH', json: { ek: $('[data-f=ek]', card).value, query: $('[data-f=query]', card).value } }); toast('Kaydedildi'); await refresh(); });
   if (act === 'delcity') return toast('Klasör silme güvenlik için kapalı; boş bırakabilirsiniz.', true);
@@ -312,6 +313,39 @@ $('#cities').addEventListener('click', async (e) => {
     await api(`/api/sehirler/${n}`, { method: 'PATCH', json: { sevkiyat: sel } }); return refresh();
   }
 });
+// ---------- Manzara galerisi ----------
+const GAL = { city: null, list: [], src: 'Tümü' };
+async function openGallery(city, again = false) {
+  GAL.city = city; const d = $('#galModal');
+  $('#galSub').textContent = `${city} için görseller aranıyor…`;
+  $('#galGrid').innerHTML = Array.from({ length: 12 }, () => '<div class="gal-item sk"></div>').join('');
+  $('#galSrc').innerHTML = '';
+  if (!d.open) d.showModal();
+  try {
+    const r = await api(`/api/sehirler/${enc(city)}/adaylar${again ? '?yenile=1' : ''}`);
+    GAL.list = r.list; GAL.src = 'Tümü';
+    const srcs = ['Tümü', ...new Set(r.list.map((x) => x.source))];
+    $('#galSrc').innerHTML = srcs.length > 2 ? srcs.map((s) => `<button type="button" data-src="${esc(s)}" class="${s === 'Tümü' ? 'on' : ''}">${esc(s)} <small>${s === 'Tümü' ? r.list.length : r.list.filter((x) => x.source === s).length}</small></button>`).join('') : '';
+    $('#galSub').textContent = r.list.length ? `${r.list.length} görsel bulundu. Tasarımda kullanmak istediğinize tıklayın.` : 'Görsel bulunamadı. Şehir kartındaki "Gelişmiş" bölümünden arama kelimesini değiştirmeyi deneyin.';
+    if (r.errors.length) $('#galSub').textContent += ' (Bazı kaynaklara ulaşılamadı)';
+    drawGallery();
+  } catch (err) { $('#galGrid').innerHTML = ''; $('#galSub').textContent = err.message; }
+}
+function drawGallery() {
+  const l = GAL.list.filter((x) => GAL.src === 'Tümü' || x.source === GAL.src);
+  $('#galGrid').innerHTML = l.map((x) => `<button type="button" class="gal-item${x.used ? ' used' : ''}" data-id="${esc(x.id)}" title="${esc(x.credit)}"><img loading="lazy" src="${esc(x.thumb)}" alt=""><span class="gal-meta"><b>${esc(x.source)}</b>${x.w ? `${x.w}×${x.h}` : ''}</span>${x.used ? '<span class="gal-used">Kullanıldı</span>' : ''}</button>`).join('');
+}
+$('#galSrc').addEventListener('click', (e) => { const b = e.target.closest('[data-src]'); if (!b) return; GAL.src = b.dataset.src; document.querySelectorAll('#galSrc button').forEach((x) => x.classList.toggle('on', x === b)); drawGallery(); });
+$('#galReload').addEventListener('click', () => openGallery(GAL.city, true));
+$('#galGrid').addEventListener('click', async (e) => {
+  const b = e.target.closest('.gal-item[data-id]'); if (!b || b.classList.contains('loading')) return;
+  b.classList.add('loading');
+  try {
+    await api(`/api/sehirler/${enc(GAL.city)}/sec`, { method: 'POST', json: { id: b.dataset.id } });
+    $('#galModal').close(); toast(`${GAL.city} manzarası güncellendi`); await refresh();
+  } catch (err) { b.classList.remove('loading'); toast(err.message, true); }
+});
+
 async function uploadTo(city, files) {
   const fd = new FormData(); for (const f of files) fd.append('files', f);
   toast(`${files.length} fotoğraf yükleniyor…`);
