@@ -1,31 +1,48 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#4a0f29"><title>Giriş · LinaPost</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=20261206">
+<meta name="theme-color" content="#9C234A"><title>Giriş · LinaPost</title>
+<link rel="icon" href="icon.svg?v=3" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=3">
 <style>
-body{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
-.hero{background:linear-gradient(160deg,#5a1231,#2a0818);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
-.hero::after{content:"";position:absolute;right:-120px;bottom:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#E07A9A,#9C234A);opacity:.85}
-.hero h1{font-size:40px;line-height:1.15;max-width:420px;position:relative;z-index:1}.hero h1 em{font-style:normal;color:#F3A3BC}
-.hero p{color:#e0b9c8;max-width:380px;margin-top:14px;position:relative;z-index:1}
+body{display:grid;grid-template-columns:1fr 1fr;min-height:100vh;background:#fff}
+.hero{position:relative;overflow:hidden;background:radial-gradient(120% 80% at 0% 0%,#B8325E 0%,#7A1539 45%,#3D0A1E 100%);color:#fff;padding:48px 56px;display:flex;flex-direction:column}
+.hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(180deg,#000,transparent 80%)}
+.hero .brand{position:relative;padding:0}.hero .wordmark{color:#fff}.hero .wordmark b{color:#F5A3BD}
+.hero h1{position:relative;font-size:40px;line-height:1.12;letter-spacing:-.035em;font-weight:800;margin-top:auto;max-width:480px}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,#FFC2D4,#F38AAE);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{position:relative;color:#f0c6d5;font-size:15px;max-width:420px;margin:16px 0 28px}
+.feats{position:relative;display:flex;flex-direction:column;gap:10px;margin-bottom:auto}
+.feats span{display:flex;align-items:center;gap:10px;font-size:14px;color:#fde7ee}
+.feats span::before{content:"";width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'/%3E%3C/svg%3E") center/12px no-repeat}
+.mock{position:absolute;right:-60px;bottom:-40px;width:300px;transform:rotate(-8deg);background:#fff;border-radius:18px;padding:10px;box-shadow:0 30px 80px rgba(0,0,0,.4);opacity:.95}
+.mock div{aspect-ratio:4/5;border-radius:10px;background:linear-gradient(170deg,#c3a9d9 0%,#8aa1c4 45%,#4d7a3c 100%)}
+.hero small{position:relative;color:#d79db3;margin-top:28px}
 .box{display:grid;place-items:center;padding:40px}
-form{width:100%;max-width:360px}form h2{font-size:22px;margin-bottom:4px}form>p{color:var(--muted);margin-bottom:24px}
-.alert{background:var(--errbg);color:var(--err);padding:10px 12px;border-radius:10px;font-weight:600;margin-bottom:16px;display:none}
-@media(max-width:800px){body{grid-template-columns:1fr}.hero{display:none}}
+form{width:100%;max-width:370px}
+form h2{font-size:26px;letter-spacing:-.03em;margin-bottom:6px}form>p{color:var(--muted);margin-bottom:28px}
+.alert{display:none;align-items:center;gap:8px;background:var(--red-bg);color:var(--red);padding:10px 12px;border-radius:10px;font-weight:600;margin-bottom:18px;font-size:13px}
+.field input{height:44px}
+.btn.block{height:46px;font-size:14.5px;margin-top:6px}
+.foot{margin-top:28px;font-size:12px;color:var(--muted);text-align:center}
+@media(max-width:900px){body{grid-template-columns:1fr}.hero{display:none}}
 </style></head>
 <body>
 <div class="hero">
-  <div class="brand"><img class="logo-mark" src="icon.svg?v=20261206" alt=""><div><b class="wordmark">Lina<span>Post</span></b><small>by Lina Software</small></div></div>
-  <div><h1>Sevkiyatlarınız, <em>otomatik</em> olarak sosyal medyada.</h1><p>Şehir görselleri, kurumsal şablon ve zamanlanmış Facebook &amp; Instagram paylaşımları tek panelde.</p></div>
-  <small style="color:#c995aa;position:relative;z-index:1">© Lina Software</small>
+  <div class="brand"><img src="icon.svg?v=3" alt=""><span class="wordmark">Lina<b>Post</b></span></div>
+  <h1>Sevkiyatlarınız, <em>otomatik olarak</em> sosyal medyada.</h1>
+  <p>Şehir görselleri, kurumsal şablon ve zamanlanmış Facebook &amp; Instagram paylaşımları tek panelde.</p>
+  <div class="feats"><span>Her şehir için otomatik, kaliteli manzara</span><span>Tek tıkla hazırlanan kurumsal tasarım</span><span>Seçtiğiniz saatte otomatik paylaşım</span></div>
+  <div class="mock"><div></div></div>
+  <small>© Lina Software</small>
 </div>
 <div class="box">
   <form method="post" action="/giris">
-    <h2>Hoş geldiniz</h2><p>Devam etmek için giriş yapın</p>
+    <h2>Tekrar hoş geldiniz</h2><p>Devam etmek için hesabınıza giriş yapın.</p>
     <div class="alert" id="hata">Kullanıcı adı veya şifre hatalı.</div>
-    <label>Kullanıcı adı<input name="user" value="admin" autocomplete="username"></label>
-    <label>Şifre<input name="password" type="password" autocomplete="current-password" autofocus required></label>
-    <button class="btn primary block" style="padding:12px">Giriş yap</button>
+    <label class="field">Kullanıcı adı<input name="user" value="admin" autocomplete="username"></label>
+    <label class="field">Şifre<input name="password" type="password" autocomplete="current-password" autofocus required></label>
+    <button class="btn primary block">Giriş yap</button>
+    <div class="foot">LinaPost · Lina Software tarafından geliştirildi</div>
   </form>
 </div>
-<script>if (location.search.includes('hata')) document.getElementById('hata').style.display = 'block';</script>
+<script>if (location.search.includes('hata')) document.getElementById('hata').style.display = 'flex';</script>
 </body></html>

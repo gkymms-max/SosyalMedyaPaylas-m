@@ -3,97 +3,151 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#4a0f29">
+<meta name="theme-color" content="#9C234A">
 <title>LinaPost · Sosyal Medya Paylaşım</title>
-<link rel="icon" href="icon.svg" type="image/svg+xml"><rect width='32' height='32' rx='8' fill='%23F7B500'/><text x='16' y='22' font-size='17' text-anchor='middle' font-family='Arial' font-weight='700' fill='%231f1712'>Ö</text></svg>">
+<link rel="icon" href="icon.svg?v=3" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=20261206">
+<link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
-<div class="layout">
-  <aside class="sidebar">
-    <div class="brand"><img class="logo-mark" src="icon.svg?v=20261206" alt=""><div><b class="wordmark">Lina<span>Post</span></b><small>by Lina Software</small></div></div>
-    <nav>
-      <button data-tab="genel" class="active"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z"/></svg>Genel bakış</button>
-      <button data-tab="sehirler"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>Şehirler</button>
-      <button data-tab="gonderiler"><svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14z"/></svg>Gönderiler</button>
-      <button data-tab="ayarlar"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.4-2.9a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>Ayarlar</button>
+<div class="app">
+  <!-- Yan menü -->
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#genel"><img src="icon.svg?v=3" alt=""><span class="wordmark">Lina<b>Post</b></span></a>
+    <div class="nav-label">Menü</div>
+    <nav id="nav">
+      <a data-tab="genel"><i data-icon="grid"></i>Genel bakış</a>
+      <a data-tab="gonderiler"><i data-icon="calendar"></i>Gönderiler<span class="count" id="cntPlan"></span></a>
+      <a data-tab="sehirler"><i data-icon="pin"></i>Şehirler<span class="count muted" id="cntCity"></span></a>
+      <a data-tab="ayarlar"><i data-icon="settings"></i>Ayarlar</a>
     </nav>
-    <a class="logout" href="/cikis"><svg viewBox="0 0 24 24"><path d="M10 17l1.4-1.4L8.8 13H20v-2H8.8l2.6-2.6L10 7l-5 5zm-6 4h8v-2H4V5h8V3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2z"/></svg>Çıkış</a>
+    <div class="side-card" id="sideConn"></div>
+    <div class="user">
+      <div class="avatar">Y</div>
+      <div><b>Yönetici</b><small>by Lina Software</small></div>
+      <a href="/cikis" class="icon-btn" title="Çıkış"><i data-icon="logout"></i></a>
+    </div>
   </aside>
 
-  <main>
-    <!-- Genel bakış -->
-    <section id="genel" class="tab active">
-      <header class="page-head"><div><h1>Genel bakış</h1><p>Planlanan ve paylaşılan gönderilerin özeti</p></div>
-        <button class="btn primary" data-go="gonderiler">+ Yeni gönderi</button></header>
-      <div class="stats" id="stats"></div>
-      <div class="panel"><div class="panel-head"><h2>Yaklaşan gönderiler</h2><button class="link" data-go="gonderiler">Tümünü gör →</button></div><div id="yaklasan"></div></div>
-    </section>
-
-    <!-- Şehirler -->
-    <section id="sehirler" class="tab">
-      <header class="page-head"><div><h1>Şehirler</h1><p>Her şehir bir klasör: manzara otomatik bulunur, sevkiyat fotoğraflarını siz yüklersiniz</p></div>
-        <form id="yeniSehir" class="inline-form"><input name="name" placeholder="Şehir veya ülke adı (ör. İzmir)" required><button class="btn primary">Klasör ekle</button></form></header>
-      <div id="sehirListe" class="city-grid"></div>
-    </section>
-
-    <!-- Gönderiler -->
-    <section id="gonderiler" class="tab">
-      <header class="page-head"><div><h1>Gönderiler</h1><p>Seçtiğiniz tarih ve saatte Facebook ve Instagram'a otomatik paylaşılır</p></div></header>
-      <div class="two-col">
-        <form id="planla" class="panel">
-          <div class="panel-head"><h2>Yeni gönderi planla</h2></div>
-          <label>Şehir<select name="city" required></select></label>
-          <div id="planOnizleme" class="plan-preview muted">Şehir seçince tasarım önizlemesi burada görünür</div>
-          <label>Tarih ve saat<input type="datetime-local" name="when" required></label>
-          <label>Açıklama<textarea name="caption" rows="7" placeholder="Boş bırakılırsa şablondan oluşturulur"></textarea></label>
-          <div class="checks">
-            <label class="chip"><input type="checkbox" name="facebook" checked><span>Facebook</span></label>
-            <label class="chip"><input type="checkbox" name="instagram" checked><span>Instagram</span></label>
-          </div>
-          <button class="btn primary block">Planla</button>
-        </form>
-        <div class="panel">
-          <div class="panel-head"><h2>Tüm gönderiler</h2>
-            <div class="seg" id="filtre"><button data-f="" class="on">Tümü</button><button data-f="planlandi">Planlı</button><button data-f="paylasildi">Paylaşılan</button><button data-f="hata">Hatalı</button></div></div>
-          <div id="gonderiListe"></div>
-        </div>
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn"><i data-icon="menu"></i></button>
+      <div class="title"><h1 id="pageTitle">Genel bakış</h1><p id="pageSub"></p></div>
+      <div class="top-actions">
+        <label class="search"><i data-icon="search"></i><input id="search" placeholder="Şehir veya gönderi ara…" autocomplete="off"></label>
+        <button class="btn primary" data-new-post><i data-icon="plus"></i><span>Yeni gönderi</span></button>
       </div>
-    </section>
+    </header>
 
-    <!-- Ayarlar -->
-    <section id="ayarlar" class="tab">
-      <header class="page-head"><div><h1>Ayarlar</h1><p>Logo, açıklama şablonu ve hesap bağlantıları</p></div></header>
-      <div class="two-col">
-        <div>
-          <div class="panel">
-            <div class="panel-head"><h2>Logo</h2></div>
-            <p class="muted">Tasarımın üstünde ve altında görünür. Şeffaf PNG önerilir.</p>
-            <div class="logo-row"><div id="logoOnizleme" class="logo-box"></div>
-              <form id="logoForm"><label class="btn ghost file">Logo seç<input type="file" name="file" accept="image/*" required hidden></label></form></div>
+    <main class="content">
+      <!-- GENEL BAKIŞ -->
+      <section id="genel" class="page">
+        <div class="stats" id="stats"></div>
+        <div class="card">
+          <div class="card-head"><div><h2>Bu hafta</h2><p>Önümüzdeki 7 günün paylaşım takvimi</p></div><button class="btn ghost sm" data-goto="gonderiler" data-view="takvim">Takvimi aç</button></div>
+          <div class="week" id="week"></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><div><h2>Yaklaşan gönderiler</h2><p>Sıradaki planlı paylaşımlar</p></div><button class="btn ghost sm" data-goto="gonderiler">Tümü</button></div>
+            <div id="upcoming"></div>
           </div>
-          <div class="panel">
-            <div class="panel-head"><h2>Bağlantılar</h2></div>
-            <div id="baglantilar"></div>
-            <button id="metaKontrol" class="btn ghost">Facebook / Instagram bağlantısını test et</button>
-            <pre id="metaSonuc"></pre>
+          <div class="card">
+            <div class="card-head"><div><h2>Kurulum</h2><p id="setupText"></p></div></div>
+            <div class="progress"><span id="setupBar"></span></div>
+            <ul class="setup" id="setup"></ul>
           </div>
         </div>
-        <div class="panel">
-          <div class="panel-head"><h2>Açıklama şablonu</h2></div>
-          <p class="muted"><code>{SEHIR_EK}</code> → KAYSERİ’YE · <code>{Sehir}</code> → Kayseri · <code>{sehir_etiket}</code> → kayseri</p>
-          <textarea id="captionTemplate" rows="10"></textarea>
-          <label class="switch"><input type="checkbox" id="addCredit"><span></span>Fotoğrafçıya teşekkür satırını ekle</label>
-          <button id="ayarKaydet" class="btn primary">Kaydet</button>
+      </section>
+
+      <!-- GÖNDERİLER -->
+      <section id="gonderiler" class="page">
+        <div class="toolbar">
+          <div class="seg" id="filter">
+            <button data-f="" class="on">Tümü</button><button data-f="planlandi">Planlı</button><button data-f="paylasildi">Paylaşılan</button><button data-f="hata">Hatalı</button>
+          </div>
+          <div class="seg" id="viewSeg"><button data-v="liste" class="on"><i data-icon="list"></i>Liste</button><button data-v="takvim"><i data-icon="calendar"></i>Takvim</button></div>
         </div>
-      </div>
-    </section>
-  </main>
+        <div id="postsList" class="card flush"></div>
+        <div id="postsCal" class="card" hidden>
+          <div class="cal-head"><button class="icon-btn" id="calPrev"><i data-icon="left"></i></button><h2 id="calTitle"></h2><button class="icon-btn" id="calNext"><i data-icon="right"></i></button><button class="btn ghost sm" id="calToday">Bugün</button></div>
+          <div class="cal" id="cal"></div>
+        </div>
+      </section>
+
+      <!-- ŞEHİRLER -->
+      <section id="sehirler" class="page">
+        <div class="toolbar">
+          <p class="muted">Her şehir bir klasördür. Manzara görseli otomatik bulunur; sevkiyat fotoğraflarını siz yüklersiniz.</p>
+          <button class="btn primary" id="addCityBtn"><i data-icon="plus"></i>Şehir ekle</button>
+        </div>
+        <div class="cities" id="cities"></div>
+      </section>
+
+      <!-- AYARLAR -->
+      <section id="ayarlar" class="page">
+        <div class="settings">
+          <div class="card">
+            <div class="card-head"><div><h2>Gönderi logosu</h2><p>Tasarımın üstünde ve altında görünür. Şeffaf PNG önerilir.</p></div></div>
+            <label class="drop" id="logoDrop"><input type="file" accept="image/*" hidden id="logoInput"><div id="logoPreview"></div><span>Değiştirmek için tıklayın veya sürükleyin</span></label>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><h2>Hesap bağlantıları</h2><p>Paylaşımların gideceği hesaplar</p></div><button class="btn ghost sm" id="metaTest">Bağlantıyı test et</button></div>
+            <div id="accounts"></div>
+          </div>
+          <div class="card span-2">
+            <div class="card-head"><div><h2>Açıklama şablonu</h2><p>Her yeni gönderinin açıklaması bu şablondan oluşur</p></div></div>
+            <div class="tpl">
+              <div>
+                <textarea id="tpl" rows="9"></textarea>
+                <div class="tokens"><button data-token="{SEHIR_EK}">{SEHIR_EK}</button><button data-token="{Sehir}">{Sehir}</button><button data-token="{sehir_etiket}">{sehir_etiket}</button></div>
+                <label class="switch"><input type="checkbox" id="credit"><span></span>Fotoğrafçıya teşekkür satırını ekle</label>
+                <button class="btn primary" id="saveTpl">Kaydet</button>
+              </div>
+              <div class="phone"><div class="phone-head"><img src="icon.svg?v=3" alt=""><b>ozayplise</b></div><div class="phone-img"></div><div class="phone-cap" id="tplPreview"></div></div>
+            </div>
+          </div>
+          <div class="card span-2">
+            <div class="card-head"><div><h2>Görsel kaynakları</h2><p>Manzara görsellerinin arandığı ücretsiz kütüphaneler</p></div></div>
+            <div class="sources" id="sources"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
 </div>
 
-<dialog id="onizleme"><button class="close" onclick="this.closest('dialog').close()">×</button><img alt="Önizleme"></dialog>
-<div id="toast"></div>
-<script src="app.js?v=20261206"></script>
+<!-- Yeni gönderi paneli -->
+<div class="drawer-bg" id="drawerBg"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <form id="postForm">
+    <header><div><h2>Yeni gönderi</h2><p>Tasarım otomatik hazırlanır</p></div><button type="button" class="icon-btn" data-close><i data-icon="x"></i></button></header>
+    <div class="drawer-body">
+      <label class="field">Şehir<select name="city" required></select></label>
+      <div class="pv" id="pv"><div class="pv-empty"><i data-icon="image"></i>Şehir seçince tasarım burada görünür</div></div>
+      <div class="row-2">
+        <label class="field">Tarih<input type="date" name="date" required></label>
+        <label class="field">Saat<input type="time" name="time" required value="10:00"></label>
+      </div>
+      <div class="quick" id="quickDates"></div>
+      <label class="field">Açıklama<textarea name="caption" rows="6" placeholder="Boş bırakılırsa şablondan oluşturulur"></textarea><small class="counter" id="capCount">0 / 2200</small></label>
+      <div class="field">Platformlar
+        <div class="plats">
+          <label class="plat"><input type="checkbox" name="facebook" checked><span><i data-icon="facebook"></i>Facebook</span></label>
+          <label class="plat"><input type="checkbox" name="instagram" checked><span><i data-icon="instagram"></i>Instagram</span></label>
+        </div>
+      </div>
+    </div>
+    <footer><button type="button" class="btn ghost" data-close>Vazgeç</button><button class="btn primary" id="postSubmit"><i data-icon="send"></i>Planla</button></footer>
+  </form>
+</aside>
+
+<!-- Modallar -->
+<dialog id="imgModal" class="img-modal"><button class="icon-btn close" data-close-dialog><i data-icon="x"></i></button><img alt=""></dialog>
+<dialog id="confirmModal" class="confirm"><h3></h3><p></p><div class="actions"><button class="btn ghost" value="no">Vazgeç</button><button class="btn danger-solid" value="yes">Onayla</button></div></dialog>
+<dialog id="cityModal" class="confirm"><form method="dialog" id="cityForm"><h3>Yeni şehir</h3><p>Şehir veya ülke adını yazın; manzara görseli otomatik bulunur.</p><input name="name" placeholder="ör. İzmir" required autocomplete="off"><div class="actions"><button type="button" class="btn ghost" data-close-dialog>Vazgeç</button><button class="btn primary">Ekle ve görsel bul</button></div></form></dialog>
+<div id="toasts"></div>
+<script src="app.js?v=3"></script>
 </body>
 </html>

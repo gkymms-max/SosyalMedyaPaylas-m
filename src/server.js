@@ -42,6 +42,7 @@ function readCookie(req) {
 }
 app.use(express.urlencoded({ extended: false }));
 for (const f of ['manifest.webmanifest', 'icon.svg']) app.get('/' + f, (req, res) => res.sendFile(path.join(__dirname, '..', 'public', f)));
+app.use('/fonts', express.static(path.dirname(require.resolve('@fontsource/inter/files/inter-latin-400-normal.woff2')), { maxAge: '30d', immutable: true }));
 app.get('/style.css', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'style.css')));
 app.get('/giris', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'giris.html')));
 app.post('/giris', (req, res) => {
