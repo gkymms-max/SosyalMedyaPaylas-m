@@ -116,6 +116,7 @@ function render() {
   $('#pageTitle').textContent = PAGES[current][0]; $('#pageSub').textContent = PAGES[current][1]();
   ({ genel: renderOverview, gonderiler: renderPosts, sehirler: renderCities, ayarlar: renderSettings })[current]();
   paintIcons();
+setTimeout(metaReturn, 400);
 }
 async function refresh() { await loadData(); render(); }
 $('#nav').addEventListener('click', (e) => { const a = e.target.closest('a[data-tab]'); if (a) go(a.dataset.tab); });
@@ -370,9 +371,16 @@ $('#cityForm').onsubmit = (e) => {
 function renderSettings() {
   const s = SETTINGS;
   $('#logoPreview').innerHTML = s.hasLogo ? `<img src="/logo?t=${Date.now()}">` : '<span class="muted">Logo yok</span>';
-  const acc = (cls, ic, name, desc, ok) => `<div class="acc"><div class="logo ${cls}">${icon(ic)}</div><div><b>${name}</b><small>${desc}</small></div><span class="badge ${ok ? 'b-ready' : 'b-warn'}">${ok ? 'Bağlı' : 'Bağlı değil'}</span></div>`;
-  $('#accounts').innerHTML = acc('fb', 'facebook', 'Facebook Sayfası', 'Gönderiler sayfanızda yayınlanır', s.meta.page && s.meta.token)
-    + acc('ig', 'instagram', 'Instagram İşletme', 'İşletme/İçerik Üreticisi hesabı gerekir', s.meta.ig && s.meta.token) + '<div id="metaOut"></div>';
+  const m = s.meta;
+  const acc = (cls, ic, name, desc, ok) => `<div class="acc"><div class="logo ${cls}">${icon(ic)}</div><div><b>${name}</b><small>${esc(desc)}</small></div><span class="badge ${ok ? 'b-ready' : 'b-warn'}">${ok ? 'Bağlı' : 'Bağlı değil'}</span></div>`;
+  const connected = m.page && m.token;
+  const cb = location.origin + '/meta/geri';
+  $('#accounts').innerHTML = acc('fb', 'facebook', 'Facebook Sayfası', m.pageName || 'Gönderiler sayfanızda yayınlanır', connected)
+    + acc('ig', 'instagram', 'Instagram İşletme', m.igUsername ? '@' + m.igUsername : (connected ? 'Sayfaya bağlı Instagram İşletme hesabı bulunamadı' : 'İşletme/İçerik Üreticisi hesabı gerekir'), m.ig && m.token)
+    + `<div class="fb-connect">${m.appReady
+      ? `<a class="btn fb-btn" href="/meta/baglan">${icon('facebook')}${connected ? 'Yeniden bağlan' : 'Facebook ile bağlan'}</a>${m.via === 'facebook' ? '<button type="button" class="btn ghost sm" id="metaOff">Bağlantıyı kaldır</button>' : ''}`
+      : `<div class="note"><b>Bir kerelik kurulum gerekli</b><p>"Facebook ile bağlan" düğmesinin çalışması için Meta'da bir uygulama açılıp <code>META_APP_ID</code> ve <code>META_APP_SECRET</code> değerleri Railway'e eklenmeli.</p><p>Meta uygulamasında izin verilecek yönlendirme adresi:</p><div class="copy"><code>${esc(cb)}</code><button type="button" class="btn ghost sm" data-copy="${esc(cb)}">Kopyala</button></div></div>`}</div>`
+    + '<div id="metaOut"></div>';
   if (document.activeElement !== $('#tpl')) $('#tpl').value = s.captionTemplate;
   $('#credit').checked = s.addCredit; tplPreview();
   const src = [['Pexels', s.sources.pexels, 'Profesyonel, modern fotoğraflar'], ['Unsplash', s.sources.unsplash, 'Yüksek çözünürlüklü manzaralar'], ['Pixabay', s.sources.pixabay, 'Geniş ücretsiz arşiv'], ['Wikimedia', true, 'Seçkin kaliteli görseller']];
@@ -394,6 +402,32 @@ async function uploadLogo(file) {
 }
 $('#logoInput').onchange = (e) => e.target.files[0] && uploadLogo(e.target.files[0]);
 ['dragover', 'dragleave', 'drop'].forEach((ev) => $('#logoDrop').addEventListener(ev, (e) => { e.preventDefault(); $('#logoDrop').classList.toggle('over', ev === 'dragover'); if (ev === 'drop' && e.dataTransfer.files[0]) uploadLogo(e.dataTransfer.files[0]); }));
+$('#accounts').addEventListener('click', async (e) => {
+  const c = e.target.closest('[data-copy]');
+  if (c) { navigator.clipboard.writeText(c.dataset.copy).then(() => toast('Kopyalandı')); return; }
+  if (e.target.closest('#metaOff') && await confirmBox('Bağlantı kaldırılsın mı?', 'Planlanan gönderiler, yeniden bağlanana kadar paylaşılamaz.', 'Kaldır')) {
+    await api('/api/meta', { method: 'DELETE' }); toast('Bağlantı kaldırıldı'); await refresh();
+  }
+});
+// Facebook'tan dönüşte sonucu göster
+async function metaReturn() {
+  const q = new URLSearchParams(location.search); const r = q.get('meta'); if (!r) return;
+  history.replaceState(null, '', '/' + location.hash);
+  if (r === 'ok') toast('Hesap bağlandı');
+  else if (r === 'iptal') toast('Bağlantı iptal edildi', true);
+  else if (r === 'uygulama') toast('Önce Meta uygulama bilgileri eklenmeli', true);
+  else if (r === 'hata') toast(q.get('m') || 'Bağlantı kurulamadı', true);
+  else if (r === 'sec') {
+    const pages = await api('/api/meta/sayfalar'); if (!pages.length) return toast('Süre doldu, tekrar bağlanın', true);
+    const d = $('#pageModal');
+    $('#pageList').innerHTML = pages.map((p) => `<button type="button" class="page-opt" data-page="${esc(p.pageId)}">${p.picture ? `<img src="${esc(p.picture)}" alt="">` : `<span class="ph">${icon('facebook')}</span>`}<span><b>${esc(p.pageName)}</b><small>${p.igUsername ? 'Instagram: @' + esc(p.igUsername) : 'Bağlı Instagram yok'}</small></span></button>`).join('');
+    d.showModal();
+  }
+}
+$('#pageList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-page]'); if (!b) return;
+  try { await api('/api/meta/sec', { method: 'POST', json: { pageId: b.dataset.page } }); $('#pageModal').close(); toast('Hesap bağlandı'); await refresh(); } catch (err) { toast(err.message, true); }
+});
 $('#metaTest').onclick = (e) => busy(e.currentTarget, async () => {
   const r = await api('/api/meta-kontrol');
   const line = (n, x) => `${n}: ${x.ok ? '✓ ' + x.name : '✗ ' + x.error}`;

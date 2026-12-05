@@ -303,3 +303,17 @@ dialog[open]{animation:pop .2s ease}@keyframes pop{from{opacity:0;transform:scal
 .gal-item.used img{opacity:.75}
 .gal-item.loading::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.6) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 50 50'%3E%3Ccircle cx='25' cy='25' r='20' fill='none' stroke='%239C234A' stroke-width='5' stroke-dasharray='90 40'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 25 25' to='360 25 25' dur='.8s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E") center no-repeat}
 @media (max-width:640px){.gal-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* Facebook ile bağlan */
+.fb-connect{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.fb-btn{background:#1877F2;color:#fff;border-color:#1877F2}.fb-btn:hover{background:#166FE5;color:#fff}
+.fb-btn i,.fb-btn svg{color:#fff}
+.fb-connect .note{background:var(--brand-50);border:1px solid #f1d5df;border-radius:12px;padding:14px 16px;font-size:13px;width:100%}
+.fb-connect .note p{margin:6px 0 0;color:var(--muted)}
+.fb-connect .copy{display:flex;gap:8px;align-items:center;margin-top:8px}
+.fb-connect code{background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12px;word-break:break-all}
+.page-list{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.page-opt{display:flex;gap:12px;align-items:center;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer}
+.page-opt:hover{border-color:var(--brand);background:var(--brand-50)}
+.page-opt img,.page-opt .ph{width:40px;height:40px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#eef3fe;color:#1877F2}
+.page-opt small{display:block;color:var(--muted);font-size:12px}

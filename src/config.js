@@ -22,5 +22,7 @@ module.exports = {
     pageId: process.env.META_PAGE_ID || '',
     pageToken: process.env.META_PAGE_TOKEN || '',
     igUserId: process.env.META_IG_USER_ID || '',
+    appId: process.env.META_APP_ID || '',
+    appSecret: process.env.META_APP_SECRET || '',
   },
 };

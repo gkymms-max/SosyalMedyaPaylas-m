@@ -11,7 +11,8 @@ const settings = require('./settings');
 const { fetchNewLandscape, candidatesFor, pickCandidate } = require('./images');
 const { renderCity } = require('./render');
 const { publish, tick, buildCaption } = require('./publisher');
-const { checkConnection } = require('./meta');
+const metaApi = require('./meta');
+const { checkConnection } = metaApi;
 const { thumb } = require('./thumbs');
 
 const compression = require('compression');
@@ -181,7 +182,10 @@ app.get('/api/ayarlar', wrap((req, res) => res.json({
   ...settings.get(),
   hasLogo: ['logo.png', 'logo.jpg', 'logo.webp'].some((f) => fs.existsSync(path.join(cfg.ASSETS_DIR, f))),
   sources: { unsplash: !!cfg.keys.unsplash, pexels: !!cfg.keys.pexels, pixabay: !!cfg.keys.pixabay, wikimedia: true },
-  meta: { page: !!cfg.meta.pageId, ig: !!cfg.meta.igUserId, token: !!cfg.meta.pageToken, publicUrl: cfg.PUBLIC_URL || null },
+  meta: (() => {
+    const c = metaApi.creds();
+    return { page: !!c.pageId, ig: !!c.igUserId, token: !!c.pageToken, via: c.via, pageName: c.pageName || null, igUsername: c.igUsername || null, appReady: metaApi.appReady(), publicUrl: cfg.PUBLIC_URL || null };
+  })(),
 })));
 app.put('/api/ayarlar', wrap((req, res) => {
   const patch = {};
@@ -201,6 +205,42 @@ app.get('/logo', wrap((req, res) => {
   if (!f) return res.status(404).end();
   res.sendFile(f);
 }));
+// ---- Facebook ile bağlan ----
+const oauthStates = new Map(); // state -> zaman
+let pendingPages = null; // birden çok sayfa varsa seçim beklenir (anahtarlar yalnızca sunucuda)
+const redirectUri = (req) => (cfg.PUBLIC_URL || `https://${req.headers.host}`) + '/meta/geri';
+app.get('/meta/baglan', (req, res) => {
+  if (!metaApi.appReady()) return res.redirect('/?meta=uygulama#ayarlar');
+  const st = crypto.randomBytes(16).toString('hex');
+  oauthStates.set(st, Date.now());
+  res.redirect(metaApi.loginUrl(redirectUri(req), st));
+});
+app.get('/meta/geri', async (req, res) => {
+  const st = String(req.query.state || '');
+  const t = oauthStates.get(st); oauthStates.delete(st);
+  if (!t || Date.now() - t > 15 * 60 * 1000) return res.redirect('/?meta=hata&m=' + encodeURIComponent('Oturum süresi doldu, tekrar deneyin') + '#ayarlar');
+  if (!req.query.code) return res.redirect('/?meta=iptal#ayarlar');
+  try {
+    const pages = await metaApi.pagesFromCode(String(req.query.code), redirectUri(req));
+    if (!pages.length) throw new Error('Yönettiğiniz bir Facebook sayfası bulunamadı (izin verirken sayfanızı seçtiğinizden emin olun)');
+    if (pages.length === 1) { metaApi.saveConnection(pages[0]); return res.redirect('/?meta=ok#ayarlar'); }
+    pendingPages = { at: Date.now(), pages };
+    res.redirect('/?meta=sec#ayarlar');
+  } catch (e) {
+    res.redirect('/?meta=hata&m=' + encodeURIComponent(e.message.slice(0, 200)) + '#ayarlar');
+  }
+});
+app.get('/api/meta/sayfalar', wrap((req, res) => {
+  const ok = pendingPages && Date.now() - pendingPages.at < 30 * 60 * 1000;
+  res.json(ok ? pendingPages.pages.map(({ pageToken, ...p }) => p) : []);
+}));
+app.post('/api/meta/sec', wrap((req, res) => {
+  const p = pendingPages && pendingPages.pages.find((x) => x.pageId === String(req.body.pageId));
+  if (!p) throw new Error('Sayfa bulunamadı, tekrar bağlanın');
+  metaApi.saveConnection(p); pendingPages = null;
+  res.json({ ok: true });
+}));
+app.delete('/api/meta', wrap((req, res) => { metaApi.clearConnection(); res.json({ ok: true }); }));
 app.get('/api/meta-kontrol', wrap(async (req, res) => res.json(await checkConnection())));
 
 cron.schedule('* * * * *', () => tick().catch((e) => console.error('[zamanlayıcı]', e)));
