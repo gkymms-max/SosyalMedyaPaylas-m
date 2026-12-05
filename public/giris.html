@@ -1,13 +1,31 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Giriş · Sosyal Paylaşım</title><link rel="stylesheet" href="style.css"></head>
-<body style="display:flex;align-items:center;justify-content:center;min-height:100vh">
-<form method="post" action="/giris" class="card" style="width:320px">
-  <h2>Sosyal Paylaşım</h2>
-  <p id="hata" style="color:#b3261e;display:none">Kullanıcı adı veya şifre yanlış.</p>
-  <label>Kullanıcı adı <input name="user" value="admin" autocomplete="username"></label>
-  <label>Şifre <input name="password" type="password" autocomplete="current-password" autofocus></label>
-  <button style="width:100%">Giriş yap</button>
-</form>
+<meta name="theme-color" content="#1f1712"><title>Giriş · Özay Sosyal Paylaşım</title><link rel="stylesheet" href="style.css">
+<style>
+body{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
+.hero{background:var(--ink);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-120px;bottom:-120px;width:420px;height:420px;border-radius:50%;background:var(--accent);opacity:.9}
+.hero h1{font-size:40px;line-height:1.15;max-width:420px;position:relative;z-index:1}.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{color:#b5a99d;max-width:380px;margin-top:14px;position:relative;z-index:1}
+.box{display:grid;place-items:center;padding:40px}
+form{width:100%;max-width:360px}form h2{font-size:22px;margin-bottom:4px}form>p{color:var(--muted);margin-bottom:24px}
+.alert{background:var(--errbg);color:var(--err);padding:10px 12px;border-radius:10px;font-weight:600;margin-bottom:16px;display:none}
+@media(max-width:800px){body{grid-template-columns:1fr}.hero{display:none}}
+</style></head>
+<body>
+<div class="hero">
+  <div class="brand"><span class="logo-mark">Ö</span><div><b>Özay</b><small>Sosyal Paylaşım</small></div></div>
+  <div><h1>Sevkiyatlarınız, <em>otomatik</em> olarak sosyal medyada.</h1><p>Şehir görselleri, kurumsal şablon ve zamanlanmış Facebook &amp; Instagram paylaşımları tek panelde.</p></div>
+  <small style="color:#6f6359;position:relative;z-index:1">© Özay</small>
+</div>
+<div class="box">
+  <form method="post" action="/giris">
+    <h2>Hoş geldiniz</h2><p>Devam etmek için giriş yapın</p>
+    <div class="alert" id="hata">Kullanıcı adı veya şifre hatalı.</div>
+    <label>Kullanıcı adı<input name="user" value="admin" autocomplete="username"></label>
+    <label>Şifre<input name="password" type="password" autocomplete="current-password" autofocus required></label>
+    <button class="btn primary block" style="padding:12px">Giriş yap</button>
+  </form>
+</div>
 <script>if (location.search.includes('hata')) document.getElementById('hata').style.display = 'block';</script>
 </body></html>

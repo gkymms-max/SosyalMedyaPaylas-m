@@ -12,13 +12,16 @@ const { fetchNewLandscape } = require('./images');
 const { renderCity } = require('./render');
 const { publish, tick, buildCaption } = require('./publisher');
 const { checkConnection } = require('./meta');
+const { thumb } = require('./thumbs');
 
+const compression = require('compression');
 const app = express();
+app.use(compression());
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/health', (req, res) => res.send('ok'));
 // Instagram görseli buradan çeker: herkese açık, dosya adları rastgele
-app.use('/cikti', express.static(cfg.RENDERS_DIR, { index: false }));
+app.use('/cikti', express.static(cfg.RENDERS_DIR, { index: false, maxAge: '7d', immutable: true }));
 
 // Şifre koruması: giriş sayfası + imzalı çerez (Railway'de ADMIN_PASSWORD tanımlanmalı)
 const SECRET = crypto.createHash('sha256').update('sp:' + cfg.ADMIN_USER + ':' + cfg.ADMIN_PASSWORD).digest();
@@ -32,6 +35,7 @@ function readCookie(req) {
   return Number(v.slice(0, i)) > Date.now();
 }
 app.use(express.urlencoded({ extended: false }));
+for (const f of ['manifest.webmanifest', 'icon.svg']) app.get('/' + f, (req, res) => res.sendFile(path.join(__dirname, '..', 'public', f)));
 app.get('/style.css', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'style.css')));
 app.get('/giris', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'giris.html')));
 app.post('/giris', (req, res) => {
@@ -54,7 +58,7 @@ app.use((req, res, next) => {
   res.redirect('/giris');
 });
 
-app.use(express.static(path.join(__dirname, '..', 'public')));
+app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '1h' }));
 
 const wrap = (fn) => (req, res) => Promise.resolve(fn(req, res)).catch((e) => res.status(400).json({ error: e.message }));
 const IMG = /\.(jpe?g|png|webp)$/i;
@@ -103,9 +107,16 @@ app.delete('/api/sehirler/:name/:sub/:file', wrap((req, res) => {
   res.json(cities.getCity(req.params.name));
 }));
 
-app.get('/dosya/:name/:sub/:file', wrap((req, res) => {
+app.get('/dosya/:name/:sub/:file', wrap(async (req, res) => {
   if (!['manzara', 'sevkiyat'].includes(req.params.sub)) throw new Error('Geçersiz');
-  res.sendFile(path.join(cities.cityDir(req.params.name), req.params.sub, path.basename(req.params.file)));
+  const p = path.join(cities.cityDir(req.params.name), req.params.sub, path.basename(req.params.file));
+  res.set('Cache-Control', 'private, max-age=604800, immutable');
+  res.sendFile(req.query.w ? await thumb(p, req.query.w) : p);
+}));
+app.get('/kucuk/:file', wrap(async (req, res) => {
+  const p = path.join(cfg.RENDERS_DIR, path.basename(req.params.file));
+  res.set('Cache-Control', 'private, max-age=604800, immutable');
+  res.sendFile(await thumb(p, req.query.w || 480));
 }));
 
 app.post('/api/onizleme/:name', wrap(async (req, res) => res.json({ file: await renderCity(req.params.name) })));
@@ -166,6 +177,11 @@ app.post('/api/logo', upload.single('file'), wrap((req, res) => {
   const ext = path.extname(req.file.originalname).toLowerCase().replace('jpeg', 'jpg');
   fs.renameSync(req.file.path, path.join(cfg.ASSETS_DIR, 'logo' + ext));
   res.json({ ok: true });
+}));
+app.get('/logo', wrap((req, res) => {
+  const f = ['logo.png', 'logo.jpg', 'logo.webp'].map((x) => path.join(cfg.ASSETS_DIR, x)).find((x) => fs.existsSync(x));
+  if (!f) return res.status(404).end();
+  res.sendFile(f);
 }));
 app.get('/api/meta-kontrol', wrap(async (req, res) => res.json(await checkConnection())));
 
