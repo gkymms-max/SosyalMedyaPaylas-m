@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1f1712"><title>Giriş · Özay Sosyal Paylaşım</title><link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#4a0f29"><title>Giriş · LinaPost</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css">
 <style>
 body{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
-.hero{background:var(--ink);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
-.hero::after{content:"";position:absolute;right:-120px;bottom:-120px;width:420px;height:420px;border-radius:50%;background:var(--accent);opacity:.9}
-.hero h1{font-size:40px;line-height:1.15;max-width:420px;position:relative;z-index:1}.hero h1 em{font-style:normal;color:var(--accent)}
-.hero p{color:#b5a99d;max-width:380px;margin-top:14px;position:relative;z-index:1}
+.hero{background:linear-gradient(160deg,#5a1231,#2a0818);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-120px;bottom:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#E07A9A,#9C234A);opacity:.85}
+.hero h1{font-size:40px;line-height:1.15;max-width:420px;position:relative;z-index:1}.hero h1 em{font-style:normal;color:#F3A3BC}
+.hero p{color:#e0b9c8;max-width:380px;margin-top:14px;position:relative;z-index:1}
 .box{display:grid;place-items:center;padding:40px}
 form{width:100%;max-width:360px}form h2{font-size:22px;margin-bottom:4px}form>p{color:var(--muted);margin-bottom:24px}
 .alert{background:var(--errbg);color:var(--err);padding:10px 12px;border-radius:10px;font-weight:600;margin-bottom:16px;display:none}
@@ -14,9 +14,9 @@ form{width:100%;max-width:360px}form h2{font-size:22px;margin-bottom:4px}form>p{
 </style></head>
 <body>
 <div class="hero">
-  <div class="brand"><span class="logo-mark">Ö</span><div><b>Özay</b><small>Sosyal Paylaşım</small></div></div>
+  <div class="brand"><img class="logo-mark" src="icon.svg" alt=""><div><b>LinaPost</b><small>by Lina Software</small></div></div>
   <div><h1>Sevkiyatlarınız, <em>otomatik</em> olarak sosyal medyada.</h1><p>Şehir görselleri, kurumsal şablon ve zamanlanmış Facebook &amp; Instagram paylaşımları tek panelde.</p></div>
-  <small style="color:#6f6359;position:relative;z-index:1">© Özay</small>
+  <small style="color:#c995aa;position:relative;z-index:1">© Lina Software</small>
 </div>
 <div class="box">
   <form method="post" action="/giris">
