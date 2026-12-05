@@ -9,8 +9,8 @@ svg{width:18px;height:18px;fill:currentColor;flex:none}
 .layout{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
 .sidebar{background:linear-gradient(180deg,#4a0f29,#2a0818);color:#f1e4ea;display:flex;flex-direction:column;padding:22px 14px;position:sticky;top:0;height:100vh}
 .brand{display:flex;gap:12px;align-items:center;padding:0 8px 26px}
-.brand b{display:block;color:#fff;font-size:16px}.brand small{color:#d9a9bb;font-size:12px}
-.logo-mark{width:40px;height:40px;border-radius:11px;display:block;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.brand b{display:block;color:#fff;font-size:16px}.brand .wordmark{font-size:23px;font-weight:800;letter-spacing:-.02em;line-height:1.1}.wordmark span{color:#F08AAA}.brand small{color:#d9a9bb;font-size:12px}
+.logo-mark{width:46px;height:46px;border-radius:12px;display:block;box-shadow:0 4px 12px rgba(0,0,0,.25)}
 .sidebar nav{display:flex;flex-direction:column;gap:4px}
 .sidebar nav button,.logout{all:unset;display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;cursor:pointer;color:#e2c6d2;font-weight:500;transition:.15s}
 .sidebar nav button:hover,.logout:hover{background:rgba(255,255,255,.08);color:#fff}

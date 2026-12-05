@@ -17,6 +17,12 @@ const { thumb } = require('./thumbs');
 const compression = require('compression');
 const app = express();
 app.use(compression());
+app.set('trust proxy', true);
+// Her zaman güvenli (https) adrese yönlendir
+app.use((req, res, next) => {
+  if (req.headers['x-forwarded-proto'] === 'http') return res.redirect(301, 'https://' + req.headers.host + req.originalUrl);
+  next();
+});
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/health', (req, res) => res.send('ok'));
