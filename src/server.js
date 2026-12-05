@@ -64,7 +64,7 @@ app.use((req, res, next) => {
   res.redirect('/giris');
 });
 
-app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '1h' }));
+app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: 0 }));
 
 const wrap = (fn) => (req, res) => Promise.resolve(fn(req, res)).catch((e) => res.status(400).json({ error: e.message }));
 const IMG = /\.(jpe?g|png|webp)$/i;
