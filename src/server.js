@@ -68,7 +68,7 @@ app.use((req, res, next) => {
 
 app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: 0 }));
 
-const wrap = (fn) => (req, res) => Promise.resolve(fn(req, res)).catch((e) => res.status(400).json({ error: e.message }));
+const wrap = (fn) => (req, res) => Promise.resolve().then(() => fn(req, res)).catch((e) => res.status(400).json({ error: e.message }));
 const IMG = /\.(jpe?g|png|webp)$/i;
 const upload = multer({ dest: path.join(cfg.DATA_DIR, 'tmp'), limits: { fileSize: 25 * 1024 * 1024 } });
 
@@ -117,6 +117,14 @@ app.post('/api/sehirler/:name/sevkiyat', upload.array('files', 20), wrap((req, r
     fs.renameSync(f.path, path.join(dir, `${Date.now()}-${crypto.randomBytes(3).toString('hex')}${ext}`));
   }
   res.json(cities.getCity(req.params.name));
+}));
+
+// Şehir klasörünü tamamen sil (planlanmış gönderiler etkilenmez: görselleri ayrı saklanır)
+app.delete('/api/sehirler/:name', wrap((req, res) => {
+  const dir = cities.cityDir(req.params.name);
+  if (path.dirname(dir) !== path.resolve(cfg.CITIES_DIR) || !fs.existsSync(dir)) throw new Error('Şehir bulunamadı');
+  fs.rmSync(dir, { recursive: true, force: true });
+  res.json({ ok: true });
 }));
 
 app.delete('/api/sehirler/:name/:sub/:file', wrap((req, res) => {

@@ -278,7 +278,7 @@ function renderCities() {
     const [st, stText] = cityStatus(c);
     return `<article class="city" data-city="${esc(c.name)}">
       <div class="cover">${c.active ? `<img loading="lazy" src="${cityImg(c.name, 'manzara', c.active, 480)}" alt="">` : `<div class="noimg">${icon('image')}</div>`}
-        <div class="tools"><button class="icon-btn" data-c="preview" title="Tasarımı önizle">${icon('eye')}</button><button class="icon-btn" data-c="gallery" title="Galeriden seç">${icon('grid')}</button><button class="icon-btn" data-c="newimg" title="Rastgele yeni manzara">${icon('refresh')}</button><button class="icon-btn" data-c="delcity" title="Klasörü gizle">${icon('trash')}</button></div>
+        <div class="tools"><button class="icon-btn" data-c="preview" title="Tasarımı önizle">${icon('eye')}</button><button class="icon-btn" data-c="gallery" title="Galeriden seç">${icon('grid')}</button><button class="icon-btn" data-c="newimg" title="Rastgele yeni manzara">${icon('refresh')}</button><button class="icon-btn" data-c="delcity" title="Şehri sil">${icon('trash')}</button></div>
         ${c.credit ? `<div class="credit">${esc(c.credit)}</div>` : ''}</div>
       <div class="city-b">
         <div class="city-t"><h3>${esc(c.name)}</h3><span class="badge b-${st}">${stText}</span></div>
@@ -302,7 +302,10 @@ $('#cities').addEventListener('click', async (e) => {
   if (act === 'gallery') return openGallery(name);
   if (act === 'newimg') return busy(t, async () => { await api(`/api/sehirler/${n}/yeni-gorsel`, { method: 'POST' }); toast(`${name} için yeni manzara bulundu`); await refresh(); });
   if (act === 'save') return busy(t, async () => { await api(`/api/sehirler/${n}`, { method: 'PATCH', json: { ek: $('[data-f=ek]', card).value, query: $('[data-f=query]', card).value } }); toast('Kaydedildi'); await refresh(); });
-  if (act === 'delcity') return toast('Klasör silme güvenlik için kapalı; boş bırakabilirsiniz.', true);
+  if (act === 'delcity') {
+    if (!await confirmBox(`${name} silinsin mi?`, 'Şehir klasörü, manzara ve sevkiyat fotoğraflarıyla birlikte kalıcı olarak silinir. Daha önce planlanmış gönderiler etkilenmez.', 'Sil')) return;
+    await api(`/api/sehirler/${n}`, { method: 'DELETE' }); toast(`${name} silindi`); return refresh();
+  }
   if (t.dataset.ds || t.dataset.dm) {
     e.stopPropagation(); const [sub, f] = t.dataset.ds ? ['sevkiyat', t.dataset.ds] : ['manzara', t.dataset.dm];
     if (await confirmBox('Fotoğraf silinsin mi?', 'Bu fotoğraf klasörden kalıcı olarak silinir.', 'Sil')) { await api(`/api/sehirler/${n}/${sub}/${enc(f)}`, { method: 'DELETE' }); toast('Fotoğraf silindi'); await refresh(); }
