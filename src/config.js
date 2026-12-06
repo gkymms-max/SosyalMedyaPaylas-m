@@ -24,5 +24,6 @@ module.exports = {
     igUserId: process.env.META_IG_USER_ID || '',
     appId: process.env.META_APP_ID || '',
     appSecret: process.env.META_APP_SECRET || '',
+    configId: process.env.META_CONFIG_ID || '', // Facebook Login for Business yapılandırma kimliği
   },
 };

@@ -79,7 +79,9 @@ function loginUrl(redirectUri, state) {
   u.searchParams.set('client_id', meta.appId);
   u.searchParams.set('redirect_uri', redirectUri);
   u.searchParams.set('state', state);
-  u.searchParams.set('scope', SCOPES);
+  // İşletme uygulamalarında izinler "yapılandırma" ile verilir; yoksa klasik izin listesi
+  if (meta.configId) u.searchParams.set('config_id', meta.configId);
+  else u.searchParams.set('scope', SCOPES);
   u.searchParams.set('response_type', 'code');
   return u.toString();
 }
