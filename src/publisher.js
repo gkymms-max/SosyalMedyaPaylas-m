@@ -9,9 +9,9 @@ function buildCaption(cityName, template) {
   const c = cities.getCity(cityName);
   const tpl = template ?? settings.get().captionTemplate;
   return tpl
-    .replaceAll('{SEHIR_EK}', cityHeadline(c.name, c.ek))
-    .replaceAll('{Sehir}', c.name)
-    .replaceAll('{sehir_etiket}', c.name.toLocaleLowerCase('tr-TR').replace(/\s+/g, ''));
+    .replaceAll('{SEHIR_EK}', cityHeadline(cities.baseName(c.name), c.ek))
+    .replaceAll('{Sehir}', cities.baseName(c.name))
+    .replaceAll('{sehir_etiket}', cities.baseName(c.name).toLocaleLowerCase('tr-TR').replace(/\s+/g, ''));
 }
 
 function finalCaption(post) {

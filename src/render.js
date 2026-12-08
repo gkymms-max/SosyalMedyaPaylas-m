@@ -142,7 +142,7 @@ async function renderCity(cityName, opts = {}) {
   ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
   ctx.font = `110px ${DISPLAY}`;
   ctx.fillText(opts.topText || 'Sevkiyatımız', 140, 990);
-  const headline = cityHeadline(city.name, city.ek);
+  const headline = cityHeadline(cities.baseName(city.name), city.ek);
   ctx.fillStyle = YELLOW; ctx.textAlign = 'right';
   fitFont(ctx, headline, DISPLAY, 125, W - 2 * M - 80);
   ctx.fillText(headline, W - M - 45, 1125);

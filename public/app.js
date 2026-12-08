@@ -299,7 +299,7 @@ function renderCities() {
     const [st, stText] = cityStatus(c);
     return `<article class="city" data-city="${esc(c.name)}">
       <div class="cover">${c.active ? `<img loading="lazy" src="${cityImg(c.name, 'manzara', c.active, 480)}" alt="">` : `<div class="noimg">${icon('image')}</div>`}
-        <div class="tools"><button class="icon-btn" data-c="preview" title="Tasarımı önizle">${icon('eye')}</button><button class="icon-btn" data-c="gallery" title="Galeriden seç">${icon('grid')}</button><button class="icon-btn" data-c="newimg" title="Rastgele yeni manzara">${icon('refresh')}</button><button class="icon-btn" data-c="delcity" title="Şehri sil">${icon('trash')}</button></div>
+        <div class="tools"><button class="icon-btn" data-c="preview" title="Tasarımı önizle">${icon('eye')}</button><button class="icon-btn" data-c="gallery" title="Galeriden seç">${icon('grid')}</button><button class="icon-btn" data-c="newimg" title="Rastgele yeni manzara">${icon('refresh')}</button><button class="icon-btn" data-c="newship" title="Bu şehir için yeni sevkiyat aç">${icon('plus')}</button><button class="icon-btn" data-c="delcity" title="Şehri sil">${icon('trash')}</button></div>
         ${c.credit ? `<div class="credit">${esc(c.credit)}</div>` : ''}</div>
       <div class="city-b">
         <div class="city-t"><h3>${esc(c.name)}</h3><span class="badge b-${st}">${stText}</span></div>
@@ -323,6 +323,10 @@ $('#cities').addEventListener('click', async (e) => {
   if (act === 'gallery') return openGallery(name);
   if (act === 'newimg') return busy(t, async () => { await api(`/api/sehirler/${n}/yeni-gorsel`, { method: 'POST' }); toast(`${name} için yeni manzara bulundu`); await refresh(); });
   if (act === 'save') return busy(t, async () => { await api(`/api/sehirler/${n}`, { method: 'PATCH', json: { ek: $('[data-f=ek]', card).value, query: $('[data-f=query]', card).value } }); toast('Kaydedildi'); await refresh(); });
+  if (act === 'newship') return busy(t, async () => {
+    const r = await api('/api/sehirler', { method: 'POST', json: { name } });
+    toast(`${r.city.name} açıldı. Yeni sevkiyat fotoğraflarını oraya yükleyin.`); await refresh();
+  });
   if (act === 'delcity') {
     if (!await confirmBox(`${name} silinsin mi?`, 'Şehir klasörü, manzara ve sevkiyat fotoğraflarıyla birlikte kalıcı olarak silinir. Daha önce planlanmış gönderiler etkilenmez.', 'Sil')) return;
     await api(`/api/sehirler/${n}`, { method: 'DELETE' }); toast(`${name} silindi`); return refresh();
@@ -386,7 +390,8 @@ $('#cityForm').onsubmit = (e) => {
   e.preventDefault(); const name = e.target.name.value;
   busy($('#cityForm .primary'), async () => {
     const r = await api('/api/sehirler', { method: 'POST', json: { name } }); $('#cityModal').close();
-    r.warning ? toast(`${name} eklendi ama görsel bulunamadı: ${r.warning}`, true) : toast(`${name} eklendi, manzara bulundu`);
+    const nm = r.city.name;
+    r.warning ? toast(`${nm} eklendi ama görsel bulunamadı: ${r.warning}`, true) : toast(nm !== name.trim() ? `${nm} açıldı (aynı şehir için yeni sevkiyat)` : `${nm} eklendi, manzara bulundu`);
     await refresh();
   });
 };
@@ -411,7 +416,8 @@ function renderSettings() {
   $('#sources').innerHTML = src.map(([n, ok, d]) => `<div class="src"><b>${n}</b><small>${d}</small><span class="badge ${ok ? 'b-ready' : 'b-warn'}">${ok ? 'Aktif' : 'Anahtar gerekli'}</span></div>`).join('');
 }
 function tplPreview() {
-  const c = CITIES.find((x) => x.active) || { name: 'Kayseri' };
+  const c0 = CITIES.find((x) => x.active) || { name: 'Kayseri' };
+  const c = { ...c0, name: c0.name.replace(/\s*(\(\d+\)|#\d+|\d+)$/, '') || c0.name };
   const up = c.name.toLocaleUpperCase('tr-TR');
   const V = 'aıoueiöüAIOUEİÖÜ', B = 'aıouAIOU'; let lv = ''; for (const ch of [...c.name].reverse()) if (V.includes(ch)) { lv = ch; break; }
   const ek = c.ek || ((V.includes(c.name.slice(-1)) ? 'y' : '') + (B.includes(lv) ? 'a' : 'e'));

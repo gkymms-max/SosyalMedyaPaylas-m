@@ -127,6 +127,7 @@ function ascii(s) {
 
 function queriesFor(cityName, meta) {
   if (meta.query) return [meta.query];
+  cityName = cities.baseName(cityName);
   const a = ascii(cityName);
   const qs = [cityName, `${cityName} manzara`, `${a} view`, `${a} skyline`, `${a} landscape`, `${a} city`];
   return [...new Set(qs)];

@@ -76,7 +76,8 @@ const upload = multer({ dest: path.join(cfg.DATA_DIR, 'tmp'), limits: { fileSize
 app.get('/api/sehirler', wrap((req, res) => res.json(cities.listCities())));
 
 app.post('/api/sehirler', wrap(async (req, res) => {
-  const name = cities.safeName(req.body.name);
+  // Aynı şehir zaten varsa ikinci sevkiyat için yeni klasör açılır (Ankara 2)
+  const name = cities.nextFreeName(req.body.name);
   cities.ensureCity(name);
   let warning = null;
   if (!cities.getCity(name).active) {

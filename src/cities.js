@@ -14,6 +14,17 @@ function safeName(name) {
   return n;
 }
 
+// "Ankara 2" gibi ikinci sevkiyat klasörlerinin tasarımda/açıklamada görünen adı: "Ankara"
+function baseName(name) { return String(name).replace(/\s*(\(\d+\)|#\d+|\d+)$/, '').trim() || String(name); }
+
+// Aynı şehir için sıradaki boş klasör adı: Ankara -> Ankara 2 -> Ankara 3
+function nextFreeName(name) {
+  const base = baseName(safeName(name));
+  if (!fs.existsSync(cityDir(base))) return base;
+  for (let i = 2; i < 100; i++) if (!fs.existsSync(cityDir(`${base} ${i}`))) return `${base} ${i}`;
+  throw new Error('Çok fazla klasör var');
+}
+
 function cityDir(name) { return path.join(CITIES_DIR, safeName(name)); }
 
 function ensureCity(name) {
@@ -68,4 +79,4 @@ function getCity(name) {
   return c;
 }
 
-module.exports = { safeName, cityDir, ensureCity, readMeta, writeMeta, listImages, listCities, getCity };
+module.exports = { baseName, nextFreeName, safeName, cityDir, ensureCity, readMeta, writeMeta, listImages, listCities, getCity };
