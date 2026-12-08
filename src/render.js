@@ -17,7 +17,10 @@ GlobalFonts.registerFromPath(path.join(fontDir, 'abril-fatface-latin-ext-400-nor
 const montDir = path.dirname(require.resolve('@fontsource/montserrat/files/montserrat-latin-800-normal.woff2'));
 GlobalFonts.registerFromPath(path.join(montDir, 'montserrat-latin-800-normal.woff2'), 'Mont');
 GlobalFonts.registerFromPath(path.join(montDir, 'montserrat-latin-ext-800-normal.woff2'), 'MontExt');
-const DISPLAY = 'Abril, AbrilExt';
+const caliDir = path.dirname(require.resolve('@fontsource/calistoga/files/calistoga-latin-400-normal.woff2'));
+GlobalFonts.registerFromPath(path.join(caliDir, 'calistoga-latin-400-normal.woff2'), 'Calistoga');
+GlobalFonts.registerFromPath(path.join(caliDir, 'calistoga-latin-ext-400-normal.woff2'), 'CalistogaExt');
+const DISPLAY = 'Calistoga, CalistogaExt';
 
 fs.mkdirSync(RENDERS_DIR, { recursive: true });
 fs.mkdirSync(ASSETS_DIR, { recursive: true });
