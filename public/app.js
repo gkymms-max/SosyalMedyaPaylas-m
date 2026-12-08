@@ -421,7 +421,7 @@ function tplPreview() {
   const up = c.name.toLocaleUpperCase('tr-TR');
   const V = 'aıoueiöüAIOUEİÖÜ', B = 'aıouAIOU'; let lv = ''; for (const ch of [...c.name].reverse()) if (V.includes(ch)) { lv = ch; break; }
   const ek = c.ek || ((V.includes(c.name.slice(-1)) ? 'y' : '') + (B.includes(lv) ? 'a' : 'e'));
-  $('#tplPreview').innerHTML = '<b>ozayplise</b> ' + esc($('#tpl').value.replaceAll('{SEHIR_EK}', up + '’' + ek.toLocaleUpperCase('tr-TR')).replaceAll('{Sehir}', c.name).replaceAll('{sehir_etiket}', c.name.toLocaleLowerCase('tr-TR')));
+  $('#tplPreview').innerHTML = '<b>ozayplise</b> ' + esc($('#tpl').value.replaceAll('{SEHIR_EK}', up + '’' + ek.toLocaleUpperCase('tr-TR')).replaceAll('{Sehir}', c.name).replaceAll('{SEHIR}', up).replaceAll('{sehir_etiket}', c.name.toLocaleLowerCase('tr-TR')));
 }
 $('#tpl').addEventListener('input', tplPreview);
 $('.tokens').onclick = (e) => { const b = e.target.closest('[data-token]'); if (!b) return; const ta = $('#tpl'); const p = ta.selectionStart; ta.setRangeText(b.dataset.token, p, ta.selectionEnd, 'end'); ta.focus(); tplPreview(); };

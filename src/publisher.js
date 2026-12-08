@@ -11,6 +11,7 @@ function buildCaption(cityName, template) {
   return tpl
     .replaceAll('{SEHIR_EK}', cityHeadline(cities.baseName(c.name), c.ek))
     .replaceAll('{Sehir}', cities.titleTR(cities.baseName(c.name)))
+    .replaceAll('{SEHIR}', cities.baseName(c.name).toLocaleUpperCase('tr-TR'))
     .replaceAll('{sehir_etiket}', cities.baseName(c.name).toLocaleLowerCase('tr-TR').replace(/\s+/g, ''));
 }
 

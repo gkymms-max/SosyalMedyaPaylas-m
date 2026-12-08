@@ -16,4 +16,10 @@ function set(patch) {
   fs.writeFileSync(FILE, JSON.stringify(s, null, 2));
   return s;
 }
+// "Değerli {SEHIR_EK} bayimize" yanlışlıkla "Ankara'ya bayimize" çıkıyordu: bayi önünde yalın ad olmalı
+try {
+  const cur = get().captionTemplate; const fixed = cur.replace(/\{SEHIR_EK\}(\s+bayi)/gi, '{Sehir}$1');
+  if (fixed !== cur && fs.existsSync(FILE)) set({ captionTemplate: fixed });
+} catch {}
+
 module.exports = { get, set };
