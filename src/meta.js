@@ -30,29 +30,62 @@ async function graph(method, pathPart, params = {}, body) {
   return j;
 }
 
-async function postFacebook(imageFile, caption) {
-  const meta = creds();
-  if (!meta.pageId || !meta.pageToken) throw new Error('Facebook ayarları eksik (META_PAGE_ID / META_PAGE_TOKEN)');
+async function fbUpload(meta, imageFile, extra) {
   const form = new FormData();
   form.append('source', new Blob([fs.readFileSync(path.join(RENDERS_DIR, imageFile))], { type: 'image/jpeg' }), imageFile);
-  form.append('message', caption);
   form.append('access_token', meta.pageToken);
-  const j = await graph('POST', `/${meta.pageId}/photos`, {}, form);
-  return j.post_id || j.id;
+  for (const [k, v] of Object.entries(extra)) form.append(k, v);
+  return graph('POST', `/${meta.pageId}/photos`, {}, form);
 }
 
-async function postInstagram(imageFile, caption) {
+// images: [ana tasarım, sevkiyat...]; birden fazlaysa çoklu fotoğraflı tek gönderi
+async function postFacebook(images, caption) {
   const meta = creds();
-  if (!meta.igUserId || !meta.pageToken) throw new Error('Instagram ayarları eksik (META_IG_USER_ID / META_PAGE_TOKEN)');
-  if (!PUBLIC_URL) throw new Error('Instagram için PUBLIC_URL gerekli (görselin internetten erişilebilir adresi)');
-  const tok = { access_token: meta.pageToken };
-  const container = await graph('POST', `/${meta.igUserId}/media`, { ...tok, image_url: `${PUBLIC_URL}/cikti/${imageFile}`, caption });
+  if (!meta.pageId || !meta.pageToken) throw new Error('Facebook ayarları eksik (META_PAGE_ID / META_PAGE_TOKEN)');
+  if (typeof images === 'string') images = [images];
+  if (images.length === 1) {
+    const j = await fbUpload(meta, images[0], { message: caption });
+    return j.post_id || j.id;
+  }
+  const ids = [];
+  for (const f of images) ids.push((await fbUpload(meta, f, { published: 'false' })).id);
+  const params = { access_token: meta.pageToken, message: caption };
+  ids.forEach((id, i) => { params[`attached_media[${i}]`] = JSON.stringify({ media_fbid: id }); });
+  const j = await graph('POST', `/${meta.pageId}/feed`, params);
+  return j.id;
+}
+
+async function igWait(tok, id) {
   for (let i = 0; i < 30; i++) {
-    const s = await graph('GET', `/${container.id}`, { ...tok, fields: 'status_code' });
-    if (s.status_code === 'FINISHED') break;
+    const s = await graph('GET', `/${id}`, { ...tok, fields: 'status_code' });
+    if (s.status_code === 'FINISHED') return;
     if (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') throw new Error('Instagram görseli işleyemedi: ' + s.status_code);
     await sleep(2000);
   }
+  throw new Error('Instagram görseli zamanında hazırlanamadı');
+}
+
+// images birden fazlaysa kaydırmalı (carousel) gönderi
+async function postInstagram(images, caption) {
+  const meta = creds();
+  if (!meta.igUserId || !meta.pageToken) throw new Error('Instagram ayarları eksik (META_IG_USER_ID / META_PAGE_TOKEN)');
+  if (!PUBLIC_URL) throw new Error('Instagram için PUBLIC_URL gerekli (görselin internetten erişilebilir adresi)');
+  if (typeof images === 'string') images = [images];
+  const tok = { access_token: meta.pageToken };
+  const url = (f) => `${PUBLIC_URL}/cikti/${f}`;
+  let container;
+  if (images.length === 1) {
+    container = await graph('POST', `/${meta.igUserId}/media`, { ...tok, image_url: url(images[0]), caption });
+  } else {
+    const children = [];
+    for (const f of images) {
+      const ch = await graph('POST', `/${meta.igUserId}/media`, { ...tok, image_url: url(f), is_carousel_item: 'true' });
+      await igWait(tok, ch.id);
+      children.push(ch.id);
+    }
+    container = await graph('POST', `/${meta.igUserId}/media`, { ...tok, media_type: 'CAROUSEL', children: children.join(','), caption });
+  }
+  await igWait(tok, container.id);
   const pub = await graph('POST', `/${meta.igUserId}/media_publish`, { ...tok, creation_id: container.id });
   return pub.id;
 }

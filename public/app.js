@@ -6,6 +6,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 
 // ---------- İkonlar ----------
 const P = {
+  copy: 'M8 8V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zm2 0h4a2 2 0 0 1 2 2v4h3V5h-9z',
   grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   calendar: 'M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 9h14v11H5z',
   pin: 'M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z',
@@ -60,11 +61,25 @@ function confirmBox(title, text, okLabel = 'Onayla') {
     d.addEventListener('click', h); d.showModal();
   });
 }
-function showImage(src) { const d = $('#imgModal'); $('img', d).src = src; d.showModal(); }
+// Görsel penceresi: birden çok sayfa varsa (kaydırmalı gönderi) oklarla gezilir
+const VIEW = { list: [], i: 0 };
+function drawView() {
+  const d = $('#imgModal'); $('img', d).src = VIEW.list[VIEW.i];
+  const many = VIEW.list.length > 1;
+  d.classList.toggle('many', many);
+  $('.im-count', d).textContent = many ? `${VIEW.i + 1} / ${VIEW.list.length}` + (VIEW.i === 0 ? ' · Ana tasarım' : ' · Sevkiyat') : '';
+}
+function showImage(src, i = 0) {
+  VIEW.list = Array.isArray(src) ? src : String(src).split('|'); VIEW.i = i;
+  drawView(); const d = $('#imgModal'); if (!d.open) d.showModal();
+}
+function stepView(n) { if (VIEW.list.length < 2) return; VIEW.i = (VIEW.i + n + VIEW.list.length) % VIEW.list.length; drawView(); }
+$('#imgModal').addEventListener('click', (e) => { const b = e.target.closest('[data-step]'); if (b) { e.stopPropagation(); stepView(Number(b.dataset.step)); } });
+document.addEventListener('keydown', (e) => { if (!$('#imgModal').open) return; if (e.key === 'ArrowRight') stepView(1); if (e.key === 'ArrowLeft') stepView(-1); });
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-close-dialog]')) e.target.closest('dialog').close();
   if (e.target.tagName === 'DIALOG') e.target.close();
-  const z = e.target.closest('[data-full]'); if (z) showImage(z.dataset.full);
+  const z = e.target.closest('[data-full]'); if (z) showImage(z.dataset.full, Number(z.dataset.i || 0));
 });
 
 const TR_MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
@@ -81,6 +96,8 @@ function relTime(iso) {
 const STATUS = { planlandi: 'Planlı', paylasiliyor: 'Paylaşılıyor', paylasildi: 'Paylaşıldı', hata: 'Hata' };
 const badge = (s) => `<span class="badge b-${s}">${STATUS[s] || s}</span>`;
 const plats = (p) => `<span class="chip-plat">${p.includes('facebook') ? icon('facebook', 'fb') : ''}${p.includes('instagram') ? icon('instagram', 'ig') : ''}</span>`;
+const filesOf = (p) => [p.image_file, ...(p.extra_files ? p.extra_files.split(',') : [])].filter(Boolean);
+const fullOf = (p) => filesOf(p).map((f) => '/cikti/' + enc(f)).join('|');
 const thumbOf = (p, w = 240) => (p.image_file ? `/kucuk/${enc(p.image_file)}?w=${w}` : '');
 const cityImg = (c, sub, f, w) => `/dosya/${enc(c)}/${sub}/${enc(f)}?w=${w}`;
 function cityStatus(c) {
@@ -157,11 +174,11 @@ function renderOverview() {
   $('#week').innerHTML = days.map((d, i) => {
     const list = byDay[dayKey(d)] || [];
     return `<div class="day ${i === 0 ? 'today' : ''}"><div class="day-h"><small>${i === 0 ? 'Bugün' : TR_DAYS[(d.getDay() + 6) % 7]}</small><b>${d.getDate()}</b></div>
-      <div class="day-posts">${list.map((p) => `<img src="${thumbOf(p, 240)}" data-full="/cikti/${enc(p.image_file)}" title="${esc(p.city)} · ${fmtTime(p.scheduled_at)}">`).join('')}</div>
+      <div class="day-posts">${list.map((p) => `<img src="${thumbOf(p, 240)}" data-full="${fullOf(p)}" title="${esc(p.city)} · ${fmtTime(p.scheduled_at)}">`).join('')}</div>
       ${list.length ? '' : `<div class="day-empty" data-new-post data-date="${d.toISOString()}">+ Planla</div>`}</div>`;
   }).join('');
 
-  $('#upcoming').innerHTML = next.slice(0, 5).map((p) => `<div class="upc"><img src="${thumbOf(p)}" data-full="/cikti/${enc(p.image_file)}">
+  $('#upcoming').innerHTML = next.slice(0, 5).map((p) => `<div class="upc"><img src="${thumbOf(p)}" data-full="${fullOf(p)}">
       <div><b>${esc(p.city)}</b><small>${fmtDate(p.scheduled_at)} · ${fmtTime(p.scheduled_at)}</small></div>${plats(p.platforms)}<span class="badge b-planlandi">${relTime(p.scheduled_at)}</span></div>`).join('')
     || emptyState('Planlanmış gönderi yok', 'İlk paylaşımınızı birkaç tıklamayla planlayın.', `<br><button class="btn primary sm" data-new-post>${icon('plus')}Yeni gönderi</button>`);
 
@@ -190,7 +207,7 @@ function renderPosts() {
   if (state.view === 'liste') {
     $('#postsList').innerHTML = list.length ? `<div class="prow head"><span></span><span>Şehir</span><span>Tarih</span><span class="plat-col">Platform</span><span class="st-col">Durum</span><span></span></div>` + list.map((p) => `
       <div class="prow" data-id="${p.id}">
-        ${p.image_file ? `<img src="${thumbOf(p)}" data-full="/cikti/${enc(p.image_file)}" loading="lazy">` : '<span></span>'}
+        ${p.image_file ? `<div class="pthumb"><img src="${thumbOf(p)}" data-full="${fullOf(p)}" loading="lazy">${filesOf(p).length > 1 ? `<span class="pcount" title="Kaydırmalı gönderi: ${filesOf(p).length} görsel">${icon('copy')}${filesOf(p).length}</span>` : ''}</div>` : '<span></span>'}
         <div class="pcity"><b>${esc(p.city)}</b><small>${esc(p.caption.split('\n')[0])}</small></div>
         <div class="when"><b>${fmtDate(p.scheduled_at)}</b><small>${fmtTime(p.scheduled_at)} · ${relTime(p.scheduled_at)}</small></div>
         <div class="plat-col">${plats(p.platforms)}</div>
@@ -213,7 +230,7 @@ function renderCalendar(list) {
   for (let i = 0; i < 42; i++) {
     const d = new Date(start); d.setDate(start.getDate() + i); const k = dayKey(d);
     html += `<div class="cell ${d.getMonth() !== m.getMonth() ? 'out' : ''} ${k === today ? 'today' : ''}" data-new-post data-date="${d.toISOString()}"><span class="n">${d.getDate()}</span>
-      ${(byDay[k] || []).map((p) => `<div class="ev ${p.status}" data-full="/cikti/${enc(p.image_file)}"><img src="${thumbOf(p)}"><span>${fmtTime(p.scheduled_at)} ${esc(p.city)}</span></div>`).join('')}</div>`;
+      ${(byDay[k] || []).map((p) => `<div class="ev ${p.status}" data-full="${fullOf(p)}"><img src="${thumbOf(p)}"><span>${fmtTime(p.scheduled_at)} ${esc(p.city)}</span></div>`).join('')}</div>`;
   }
   $('#cal').innerHTML = html;
 }
@@ -237,7 +254,7 @@ function openDrawer({ city = '', date } = {}) {
   if (d < new Date()) d.setTime(Date.now() + 3600000);
   form.date.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   form.caption.value = ''; updateCount();
-  $('#pv').innerHTML = `<div class="pv-empty">${icon('image')}Şehir seçince tasarım burada görünür</div>`;
+  $('#pv').innerHTML = `<div class="pv-empty">${icon('image')}Şehir seçince tasarım burada görünür</div>`; $('#pvStrip').innerHTML = '';
   const quick = [['Yarın 10:00', 1, '10:00'], ['Yarın 19:00', 1, '19:00'], ['3 gün sonra', 3, '10:00'], ['Haftaya', 7, '10:00']];
   $('#quickDates').innerHTML = quick.map(([l, n, t]) => `<button type="button" data-q="${n}|${t}">${l}</button>`).join('');
   document.body.classList.add('drawer-open'); $('#drawer').setAttribute('aria-hidden', 'false');
@@ -255,10 +272,14 @@ function updateCount() { const n = form.caption.value.length; const c = $('#capC
 form.caption.addEventListener('input', updateCount);
 form.city.addEventListener('change', async () => {
   const city = form.city.value; if (!city) return;
-  $('#pv').innerHTML = '<div class="skel" style="width:100%;height:100%"></div>';
+  $('#pv').innerHTML = '<div class="skel" style="width:100%;height:100%"></div>'; $('#pvStrip').innerHTML = '';
   const [cap, pv] = await Promise.allSettled([api('/api/aciklama/' + enc(city)), api('/api/onizleme/' + enc(city), { method: 'POST' })]);
   if (cap.status === 'fulfilled' && !form.caption.value) { form.caption.value = cap.value.caption; updateCount(); }
-  $('#pv').innerHTML = pv.status === 'fulfilled' ? `<img src="/kucuk/${enc(pv.value.file)}?w=960" data-full="/cikti/${enc(pv.value.file)}">` : `<div class="pv-empty">${icon('alert')}${esc(pv.reason.message)}</div>`;
+  if (pv.status === 'fulfilled') {
+    const files = pv.value.files || [pv.value.file]; const full = files.map((f) => '/cikti/' + enc(f)).join('|');
+    $('#pv').innerHTML = `<img src="/kucuk/${enc(files[0])}?w=960" data-full="${full}">${files.length > 1 ? `<span class="pv-badge">${icon('copy')}1 / ${files.length}</span>` : ''}`;
+    $('#pvStrip').innerHTML = files.length > 1 ? `<p>Kaydırmalı gönderi · ${files.length} görsel</p><div>${files.map((f, i) => `<img src="/kucuk/${enc(f)}?w=240" data-full="${full}" data-i="${i}" title="${i ? 'Sevkiyat ' + i : 'Ana tasarım'}">`).join('')}</div>` : '';
+  } else { $('#pv').innerHTML = `<div class="pv-empty">${icon('alert')}${esc(pv.reason.message)}</div>`; $('#pvStrip').innerHTML = ''; }
   paintIcons($('#pv'));
 });
 form.onsubmit = (e) => {
@@ -298,7 +319,7 @@ $('#cities').addEventListener('click', async (e) => {
   const card = e.target.closest('.city'); if (!card) return; const name = card.dataset.city; const n = enc(name);
   const c = CITIES.find((x) => x.name === name); const t = e.target.closest('[data-c],[data-s],[data-m],[data-ds],[data-dm]'); if (!t) return;
   const act = t.dataset.c;
-  if (act === 'preview') return busy(t, async () => { const r = await api(`/api/onizleme/${n}`, { method: 'POST' }); showImage('/cikti/' + r.file); });
+  if (act === 'preview') return busy(t, async () => { const r = await api(`/api/onizleme/${n}`, { method: 'POST' }); showImage((r.files || [r.file]).map((f) => '/cikti/' + enc(f))); });
   if (act === 'gallery') return openGallery(name);
   if (act === 'newimg') return busy(t, async () => { await api(`/api/sehirler/${n}/yeni-gorsel`, { method: 'POST' }); toast(`${name} için yeni manzara bulundu`); await refresh(); });
   if (act === 'save') return busy(t, async () => { await api(`/api/sehirler/${n}`, { method: 'PATCH', json: { ek: $('[data-f=ek]', card).value, query: $('[data-f=query]', card).value } }); toast('Kaydedildi'); await refresh(); });

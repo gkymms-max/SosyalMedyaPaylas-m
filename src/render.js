@@ -9,6 +9,7 @@ const { cityHeadline } = require('./turkish');
 
 const W = 1080, H = 1350;
 const YELLOW = '#F7B500';
+const M = 50; // çerçeve kenar boşluğu
 
 const fontDir = path.dirname(require.resolve('@fontsource/abril-fatface/files/abril-fatface-latin-400-normal.woff2'));
 GlobalFonts.registerFromPath(path.join(fontDir, 'abril-fatface-latin-400-normal.woff2'), 'Abril');
@@ -83,6 +84,25 @@ function drawLogo(ctx, logo, cx, cy, maxW, maxH, pill) {
   }
 }
 
+function drawFrame(ctx, logo) {
+  // İnce beyaz çerçeve (üstte logo, altta logo kapsülü için boşluk)
+  const m = M, topGapW = 380, botGapW = 420;
+  ctx.save();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - topGapW / 2, m); ctx.lineTo(m, m); ctx.lineTo(m, H - 75);
+  ctx.lineTo(W / 2 - botGapW / 2, H - 75);
+  ctx.moveTo(W / 2 + botGapW / 2, H - 75); ctx.lineTo(W - m, H - 75); ctx.lineTo(W - m, m);
+  ctx.lineTo(W / 2 + topGapW / 2, m);
+  ctx.stroke();
+  ctx.restore();
+
+  // 4) Logolar
+  drawLogo(ctx, logo, W / 2, m, 320, 80, false);
+  drawLogo(ctx, logo, W / 2, H - 75, 320, 80, true);
+
+}
+
 function fitFont(ctx, text, family, size, maxW) {
   let s = size;
   do { ctx.font = `${s}px ${family}`; s -= 4; } while (ctx.measureText(text).width > maxW && s > 40);
@@ -108,21 +128,8 @@ async function renderCity(cityName, opts = {}) {
   g.addColorStop(1, 'rgba(0,0,0,0.45)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
-  // 3) İnce beyaz çerçeve (üstte logo, altta logo kapsülü için boşluk)
-  const m = 50, topGapW = 380, botGapW = 420;
-  ctx.save();
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(W / 2 - topGapW / 2, m); ctx.lineTo(m, m); ctx.lineTo(m, H - 75);
-  ctx.lineTo(W / 2 - botGapW / 2, H - 75);
-  ctx.moveTo(W / 2 + botGapW / 2, H - 75); ctx.lineTo(W - m, H - 75); ctx.lineTo(W - m, m);
-  ctx.lineTo(W / 2 + topGapW / 2, m);
-  ctx.stroke();
-  ctx.restore();
-
-  // 4) Logolar
-  drawLogo(ctx, logo, W / 2, m, 320, 80, false);
-  drawLogo(ctx, logo, W / 2, H - 75, 320, 80, true);
+  // 3-4) Çerçeve ve logolar
+  drawFrame(ctx, logo);
 
   // 5) İki sevkiyat fotoğrafı
   drawPhoto(ctx, ships[0], 280, 390, 380, 460, -8);
@@ -137,14 +144,44 @@ async function renderCity(cityName, opts = {}) {
   ctx.fillText(opts.topText || 'Sevkiyatımız', 140, 990);
   const headline = cityHeadline(city.name, city.ek);
   ctx.fillStyle = YELLOW; ctx.textAlign = 'right';
-  fitFont(ctx, headline, DISPLAY, 125, W - 2 * m - 80);
-  ctx.fillText(headline, W - m - 45, 1125);
+  fitFont(ctx, headline, DISPLAY, 125, W - 2 * M - 80);
+  ctx.fillText(headline, W - M - 45, 1125);
   ctx.restore();
 
+  return save(c);
+}
+
+async function save(c) {
   const buf = await c.encode('jpeg', 95);
   const file = `${crypto.randomBytes(12).toString('hex')}.jpg`; // tahmin edilemez ad: Instagram'ın çekmesi için herkese açık
   fs.writeFileSync(path.join(RENDERS_DIR, file), buf);
   return file;
 }
 
-module.exports = { renderCity };
+// Kaydırmalı paylaşımın 2. ve 3. sayfası: sevkiyat fotoğrafı tam sayfa, aynı çerçeve ve logolarla
+async function renderShipment(imgPath, logo) {
+  const img = await loadImage(imgPath);
+  const c = createCanvas(W, H);
+  const ctx = c.getContext('2d');
+  drawCover(ctx, img, 0, 0, W, H);
+  // Logoların ve çerçevenin her fotoğrafta seçilmesi için üst ve altta hafif gölge
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, 'rgba(0,0,0,0.25)'); g.addColorStop(0.15, 'rgba(0,0,0,0)');
+  g.addColorStop(0.85, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.25)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  drawFrame(ctx, logo);
+  return save(c);
+}
+
+// Gönderinin tüm sayfaları: [ana tasarım, sevkiyat 1, sevkiyat 2]
+async function renderPost(cityName) {
+  const city = cities.getCity(cityName);
+  const main = await renderCity(cityName);
+  const logo = await loadLogo();
+  const dir = cities.cityDir(city.name);
+  const extras = [];
+  for (const f of city.sevkiyat.slice(0, 2)) extras.push(await renderShipment(path.join(dir, 'sevkiyat', f), logo));
+  return [main, ...extras];
+}
+
+module.exports = { renderCity, renderPost };

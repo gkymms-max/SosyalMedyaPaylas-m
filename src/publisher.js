@@ -1,7 +1,7 @@
 const db = require('./db');
 const cities = require('./cities');
 const settings = require('./settings');
-const { renderCity } = require('./render');
+const { renderPost } = require('./render');
 const { postFacebook, postInstagram } = require('./meta');
 const { cityHeadline } = require('./turkish');
 
@@ -31,8 +31,12 @@ async function publish(postId) {
   db.prepare("UPDATE posts SET status='paylasiliyor', error=NULL WHERE id=?").run(post.id);
   const errors = [];
   try {
-    const image = post.image_file || (await renderCity(post.city));
-    if (!post.image_file) db.prepare('UPDATE posts SET image_file=? WHERE id=?').run(image, post.id);
+    let images = post.image_file ? [post.image_file, ...(post.extra_files ? post.extra_files.split(',') : [])] : null;
+    if (!images) {
+      images = await renderPost(post.city);
+      db.prepare('UPDATE posts SET image_file=?, extra_files=? WHERE id=?').run(images[0], images.slice(1).join(',') || null, post.id);
+    }
+    const image = images;
     const caption = finalCaption(post);
     const platforms = post.platforms.split(',');
     if (platforms.includes('facebook') && !post.fb_post_id) {

@@ -23,4 +23,9 @@ CREATE TABLE IF NOT EXISTS posts (
 );
 `);
 
+// Kaydırmalı paylaşım: ana tasarımdan sonraki sevkiyat sayfaları (virgülle ayrılmış dosya adları)
+if (!db.prepare('PRAGMA table_info(posts)').all().some((c) => c.name === 'extra_files')) {
+  db.exec('ALTER TABLE posts ADD COLUMN extra_files TEXT');
+}
+
 module.exports = db;

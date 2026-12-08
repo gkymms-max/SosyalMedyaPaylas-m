@@ -9,7 +9,7 @@ const db = require('./db');
 const cities = require('./cities');
 const settings = require('./settings');
 const { fetchNewLandscape, candidatesFor, pickCandidate } = require('./images');
-const { renderCity } = require('./render');
+const { renderPost } = require('./render');
 const { publish, tick, buildCaption } = require('./publisher');
 const metaApi = require('./meta');
 const { checkConnection } = metaApi;
@@ -146,7 +146,7 @@ app.get('/kucuk/:file', wrap(async (req, res) => {
   res.sendFile(await thumb(p, req.query.w || 480));
 }));
 
-app.post('/api/onizleme/:name', wrap(async (req, res) => res.json({ file: await renderCity(req.params.name) })));
+app.post('/api/onizleme/:name', wrap(async (req, res) => { const files = await renderPost(req.params.name); res.json({ file: files[0], files }); }));
 app.get('/api/aciklama/:name', wrap((req, res) => res.json({ caption: buildCaption(req.params.name) })));
 
 // ---- Gönderiler ----
@@ -159,19 +159,19 @@ app.post('/api/gonderiler', wrap(async (req, res) => {
   const platforms = (req.body.platforms || ['facebook', 'instagram']).filter((p) => ['facebook', 'instagram'].includes(p));
   if (!platforms.length) throw new Error('En az bir platform seçin');
   if (city.sevkiyat.length < 1) throw new Error(`${city.name}/sevkiyat klasörüne fotoğraf ekleyin`);
-  const image = await renderCity(city.name);
+  const files = await renderPost(city.name);
   const caption = (req.body.caption || '').trim() || buildCaption(city.name);
-  const r = db.prepare('INSERT INTO posts (city, scheduled_at, caption, platforms, image_file) VALUES (?,?,?,?,?)')
-    .run(city.name, when.toISOString(), caption, platforms.join(','), image);
+  const r = db.prepare('INSERT INTO posts (city, scheduled_at, caption, platforms, image_file, extra_files) VALUES (?,?,?,?,?,?)')
+    .run(city.name, when.toISOString(), caption, platforms.join(','), files[0], files.slice(1).join(',') || null);
   res.json({ id: r.lastInsertRowid });
 }));
 
 app.post('/api/gonderiler/:id/yenile', wrap(async (req, res) => {
   const p = db.prepare('SELECT * FROM posts WHERE id=?').get(req.params.id);
   if (!p) throw new Error('Gönderi yok');
-  const image = await renderCity(p.city);
-  db.prepare('UPDATE posts SET image_file=? WHERE id=?').run(image, p.id);
-  res.json({ file: image });
+  const files = await renderPost(p.city);
+  db.prepare('UPDATE posts SET image_file=?, extra_files=? WHERE id=?').run(files[0], files.slice(1).join(',') || null, p.id);
+  res.json({ file: files[0], files });
 }));
 
 app.patch('/api/gonderiler/:id', wrap((req, res) => {
