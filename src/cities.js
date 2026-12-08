@@ -17,11 +17,22 @@ function safeName(name) {
 // "Ankara 2" gibi ikinci sevkiyat klasörlerinin tasarımda/açıklamada görünen adı: "Ankara"
 function baseName(name) { return String(name).replace(/\s*(\(\d+\)|#\d+|\d+)$/, '').trim() || String(name); }
 
-// Aynı şehir için sıradaki boş klasör adı: Ankara -> Ankara 2 -> Ankara 3
+const lowerTR = (x) => String(x).toLocaleLowerCase('tr-TR');
+// "aNKARA" -> "Ankara", "kahramanmaraş" -> "Kahramanmaraş" (Türkçe İ/ı kurallarıyla)
+function titleTR(x) {
+  return lowerTR(x).split(' ').filter(Boolean).map((w) => w.charAt(0).toLocaleUpperCase('tr-TR') + w.slice(1)).join(' ');
+}
+
+// Aynı şehir için sıradaki boş klasör adı: Ankara -> Ankara 2 -> Ankara 3.
+// Büyük/küçük harf fark etmez; var olan şehrin yazımı, yoksa "Ankara" biçimi kullanılır.
 function nextFreeName(name) {
-  const base = baseName(safeName(name));
-  if (!fs.existsSync(cityDir(base))) return base;
-  for (let i = 2; i < 100; i++) if (!fs.existsSync(cityDir(`${base} ${i}`))) return `${base} ${i}`;
+  const typed = baseName(safeName(name));
+  const existing = fs.existsSync(CITIES_DIR) ? fs.readdirSync(CITIES_DIR) : [];
+  const same = existing.filter((d) => lowerTR(baseName(d)) === lowerTR(typed));
+  const base = same.length ? baseName(same.sort((a, b) => a.length - b.length)[0]) : titleTR(typed);
+  const taken = new Set(same.map(lowerTR));
+  if (!taken.has(lowerTR(base))) return base;
+  for (let i = 2; i < 100; i++) if (!taken.has(lowerTR(`${base} ${i}`))) return `${base} ${i}`;
   throw new Error('Çok fazla klasör var');
 }
 
@@ -79,4 +90,4 @@ function getCity(name) {
   return c;
 }
 
-module.exports = { baseName, nextFreeName, safeName, cityDir, ensureCity, readMeta, writeMeta, listImages, listCities, getCity };
+module.exports = { baseName, titleTR, nextFreeName, safeName, cityDir, ensureCity, readMeta, writeMeta, listImages, listCities, getCity };

@@ -10,7 +10,7 @@ function buildCaption(cityName, template) {
   const tpl = template ?? settings.get().captionTemplate;
   return tpl
     .replaceAll('{SEHIR_EK}', cityHeadline(cities.baseName(c.name), c.ek))
-    .replaceAll('{Sehir}', cities.baseName(c.name))
+    .replaceAll('{Sehir}', cities.titleTR(cities.baseName(c.name)))
     .replaceAll('{sehir_etiket}', cities.baseName(c.name).toLocaleLowerCase('tr-TR').replace(/\s+/g, ''));
 }
 
