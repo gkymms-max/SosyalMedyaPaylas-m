@@ -194,6 +194,10 @@ textarea{resize:vertical;line-height:1.55}
 .ship-mode{margin-top:8px;display:flex;width:100%}.ship-mode button{flex:1;justify-content:center;padding:5px 6px;font-size:11.5px}
 .thumbs.kp .th.sel{box-shadow:0 0 0 2px #F7B500}.thumbs.kp .ord{background:#F7B500;color:#3a2600}
 .th.sel::after{display:none;content:"";position:absolute;top:4px;left:4px;width:16px;height:16px;border-radius:50%;background:var(--brand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'/%3E%3C/svg%3E") center/12px no-repeat}
+.th .z{position:absolute;right:3px;bottom:3px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(27,18,32,.7);color:#fff;padding:0;cursor:zoom-in;display:grid;place-items:center;opacity:0;transition:.15s}
+.th .z i,.th .z svg{width:12px;height:12px}
+.th:hover .z{opacity:1}@media (hover:none){.th .z{opacity:1}}
+.cover img[data-z]{cursor:zoom-in}
 .th .x{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;border:0;background:rgba(27,18,32,.7);color:#fff;font-size:12px;line-height:18px;padding:0;cursor:pointer;opacity:0;transition:.15s}
 .th:hover .x{opacity:1}
 .add-th{width:54px;height:54px;border-radius:9px;border:1.5px dashed #dccfd6;display:grid;place-items:center;color:var(--muted);cursor:pointer;transition:.15s}

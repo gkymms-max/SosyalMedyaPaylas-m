@@ -67,7 +67,8 @@ function drawView() {
   const d = $('#imgModal'); $('img', d).src = VIEW.list[VIEW.i];
   const many = VIEW.list.length > 1;
   d.classList.toggle('many', many);
-  $('.im-count', d).textContent = many ? `${VIEW.i + 1} / ${VIEW.list.length}` + (VIEW.i === 0 ? ' · Ana tasarım' : ' · Sevkiyat') : '';
+  const label = VIEW.list[0].startsWith('/cikti/') ? (VIEW.i === 0 ? ' · Ana tasarım' : ' · Sevkiyat') : '';
+  $('.im-count', d).textContent = many ? `${VIEW.i + 1} / ${VIEW.list.length}${label}` : '';
 }
 function showImage(src, i = 0) {
   VIEW.list = Array.isArray(src) ? src : String(src).split('|'); VIEW.i = i;
@@ -300,16 +301,16 @@ function renderCities() {
     const [st, stText] = cityStatus(c);
     const kp = CITY_MODE[c.name] === 'kapak';
     return `<article class="city" data-city="${esc(c.name)}">
-      <div class="cover">${c.active ? `<img loading="lazy" src="${cityImg(c.name, 'manzara', c.active, 480)}" alt="">` : `<div class="noimg">${icon('image')}</div>`}
+      <div class="cover">${c.active ? `<img data-z="manzara" data-zf="${esc(c.active)}" title="Büyüt" loading="lazy" src="${cityImg(c.name, 'manzara', c.active, 480)}" alt="">` : `<div class="noimg">${icon('image')}</div>`}
         <div class="tools"><button class="icon-btn" data-c="preview" title="Tasarımı önizle">${icon('eye')}</button><button class="icon-btn" data-c="gallery" title="Galeriden seç">${icon('grid')}</button><button class="icon-btn" data-c="newimg" title="Rastgele yeni manzara">${icon('refresh')}</button><button class="icon-btn" data-c="newship" title="Bu şehir için yeni sevkiyat aç">${icon('plus')}</button><button class="icon-btn" data-c="delcity" title="Şehri sil">${icon('trash')}</button></div>
         ${c.credit ? `<div class="credit">${esc(c.credit)}</div>` : ''}</div>
       <div class="city-b">
         <div class="city-t"><h3>${esc(c.name)}</h3><span class="badge b-${st}">${stText}</span></div>
         <div><div class="lbl"><span>Sevkiyat fotoğrafları</span><span>${kp ? `Ana tasarım · ${c.kapak.length}/2` : `${c.sevkiyat.length} seçili · ${c.sevkiyat.length + 1} sayfa`}</span></div>
           <div class="seg ship-mode"><button type="button" data-mode="post" class="${kp ? '' : 'on'}">Gönderi sayfaları</button><button type="button" data-mode="kapak" class="${kp ? 'on' : ''}">Ana tasarımdaki 2 foto</button></div>
-          <div class="thumbs ${kp ? 'kp' : ''}" style="margin-top:8px">${c.sevkiyatFiles.map((f) => { const list = kp ? c.kapak : c.sevkiyat; const on = list.includes(f); return `<div class="th ${on ? 'sel' : ''}" data-s="${esc(f)}" title="${kp ? (on ? 'Ana tasarımda ' + (list.indexOf(f) ? 'sağ' : 'sol') + ' çerçeve' : 'Ana tasarıma koy') : on ? `${list.indexOf(f) + 2}. sayfa · çıkarmak için tıkla` : 'Gönderiye ekle'}">${on ? `<span class="ord">${kp ? (list.indexOf(f) ? 'Sağ' : 'Sol') : list.indexOf(f) + 1}</span>` : ''}<img loading="lazy" src="${cityImg(c.name, 'sevkiyat', f, 240)}"><button class="x" data-ds="${esc(f)}">×</button></div>`; }).join('')}
+          <div class="thumbs ${kp ? 'kp' : ''}" style="margin-top:8px">${c.sevkiyatFiles.map((f) => { const list = kp ? c.kapak : c.sevkiyat; const on = list.includes(f); return `<div class="th ${on ? 'sel' : ''}" data-s="${esc(f)}" title="${kp ? (on ? 'Ana tasarımda ' + (list.indexOf(f) ? 'sağ' : 'sol') + ' çerçeve' : 'Ana tasarıma koy') : on ? `${list.indexOf(f) + 2}. sayfa · çıkarmak için tıkla` : 'Gönderiye ekle'}">${on ? `<span class="ord">${kp ? (list.indexOf(f) ? 'Sağ' : 'Sol') : list.indexOf(f) + 1}</span>` : ''}<img loading="lazy" src="${cityImg(c.name, 'sevkiyat', f, 240)}"><button class="x" data-ds="${esc(f)}" title="Sil">×</button><button class="z" data-z="sevkiyat" data-zf="${esc(f)}" title="Büyüt">${icon('search')}</button></div>`; }).join('')}
           <label class="add-th" title="Fotoğraf yükle">${icon('plus')}<input type="file" accept="image/*" multiple hidden data-upload></label></div></div>
-        ${c.manzara.length > 1 ? `<details class="adv"><summary>Önceki manzaralar (${c.manzara.length})</summary><div class="inner thumbs">${c.manzara.map((f) => `<div class="th ${f === c.active ? 'sel' : ''}" data-m="${esc(f)}"><img loading="lazy" src="${cityImg(c.name, 'manzara', f, 240)}"><button class="x" data-dm="${esc(f)}">×</button></div>`).join('')}</div></details>` : ''}
+        ${c.manzara.length > 1 ? `<details class="adv"><summary>Önceki manzaralar (${c.manzara.length})</summary><div class="inner thumbs">${c.manzara.map((f) => `<div class="th ${f === c.active ? 'sel' : ''}" data-m="${esc(f)}"><img loading="lazy" src="${cityImg(c.name, 'manzara', f, 240)}"><button class="x" data-dm="${esc(f)}" title="Sil">×</button><button class="z" data-z="manzara" data-zf="${esc(f)}" title="Büyüt">${icon('search')}</button></div>`).join('')}</div></details>` : ''}
         <details class="adv"><summary>Gelişmiş</summary><div class="inner">
           <label class="field">Ek (boş = otomatik)<input data-f="ek" value="${esc(c.ek)}" placeholder="ya, ye, a, e"></label>
           <label class="field">Görsel arama kelimesi<input data-f="query" value="${esc(c.query)}" placeholder="${esc(c.name)}"></label>
@@ -321,6 +322,12 @@ function renderCities() {
 $('#cities').addEventListener('click', async (e) => {
   const card = e.target.closest('.city'); if (!card) return; const name = card.dataset.city; const n = enc(name);
   const c = CITIES.find((x) => x.name === name);
+  // Büyüteç: fotoğrafı seçmeden büyük açar, oklarla aynı klasördeki diğerlerine geçilir
+  const zb = e.target.closest('[data-z]');
+  if (zb) {
+    e.stopPropagation(); const sub = zb.dataset.z; const files = sub === 'sevkiyat' ? c.sevkiyatFiles : c.manzara;
+    return showImage(files.map((f) => `/dosya/${enc(c.name)}/${sub}/${enc(f)}`), Math.max(0, files.indexOf(zb.dataset.zf)));
+  }
   const md = e.target.closest('[data-mode]'); if (md) { CITY_MODE[name] = md.dataset.mode; return renderCities(); }
   const t = e.target.closest('[data-c],[data-s],[data-m],[data-ds],[data-dm]'); if (!t) return;
   const act = t.dataset.c;
