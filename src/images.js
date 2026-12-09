@@ -4,6 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { keys } = require('./config');
 const cities = require('./cities');
+const { shrinkBuffer } = require('./thumbs');
 
 const UA = 'SosyalPaylasim/1.0 (image fetcher)';
 const MIN_W = 1080;
@@ -158,7 +159,8 @@ async function saveCandidate(cityName, picked) {
   const meta = cities.readMeta(cityName);
   const r = await fetch(picked.url, { headers: { 'User-Agent': UA } });
   if (!r.ok) throw new Error('Görsel indirilemedi: ' + r.status);
-  const buf = Buffer.from(await r.arrayBuffer());
+  let buf = Buffer.from(await r.arrayBuffer());
+  try { buf = await shrinkBuffer(buf, 2048, 88); } catch {}
   const file = `${picked.id.split(':')[0]}-${crypto.randomBytes(4).toString('hex')}.jpg`;
   fs.writeFileSync(path.join(cities.cityDir(cityName), 'manzara', file), buf);
   if (picked.ping && keys.unsplash) {

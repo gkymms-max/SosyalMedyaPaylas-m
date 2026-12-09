@@ -23,4 +23,13 @@ async function thumb(src, width) {
   return out;
 }
 
-module.exports = { thumb };
+// Büyük fotoğrafları diske kaydetmeden önce küçült (en uzun kenar maxDim, JPEG)
+async function shrinkBuffer(input, maxDim = 2048, quality = 88) {
+  const img = await loadImage(input);
+  const s = Math.min(1, maxDim / Math.max(img.width, img.height));
+  const c = createCanvas(Math.round(img.width * s), Math.round(img.height * s));
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.encode('jpeg', quality);
+}
+
+module.exports = { thumb, shrinkBuffer };

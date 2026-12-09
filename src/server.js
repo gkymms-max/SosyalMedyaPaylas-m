@@ -13,7 +13,8 @@ const { renderPost } = require('./render');
 const { publish, tick, buildCaption } = require('./publisher');
 const metaApi = require('./meta');
 const { checkConnection } = metaApi;
-const { thumb } = require('./thumbs');
+const { thumb, shrinkBuffer } = require('./thumbs');
+const { cleanup, usage } = require('./cleanup');
 
 const compression = require('compression');
 const app = express();
@@ -68,7 +69,10 @@ app.use((req, res, next) => {
 
 app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: 0 }));
 
-const wrap = (fn) => (req, res) => Promise.resolve().then(() => fn(req, res)).catch((e) => res.status(400).json({ error: e.message }));
+const wrap = (fn) => (req, res) => Promise.resolve().then(() => fn(req, res)).catch((e) => {
+  if (e.code === 'ENOSPC') { try { cleanup(); } catch {} return res.status(507).json({ error: 'Disk doldu. Eski önizlemeler temizlendi, lütfen tekrar deneyin.' }); }
+  res.status(400).json({ error: e.message });
+});
 const IMG = /\.(jpe?g|png|webp)$/i;
 const upload = multer({ dest: path.join(cfg.DATA_DIR, 'tmp'), limits: { fileSize: 25 * 1024 * 1024 } });
 
@@ -111,12 +115,18 @@ app.patch('/api/sehirler/:name', wrap((req, res) => {
   res.json(cities.getCity(c.name));
 }));
 
-app.post('/api/sehirler/:name/sevkiyat', upload.array('files', 20), wrap((req, res) => {
+app.post('/api/sehirler/:name/sevkiyat', upload.array('files', 20), wrap(async (req, res) => {
   const dir = path.join(cities.ensureCity(req.params.name), 'sevkiyat');
-  for (const f of req.files || []) {
-    if (!IMG.test(f.originalname)) { fs.unlinkSync(f.path); continue; }
-    const ext = path.extname(f.originalname).toLowerCase();
-    fs.renameSync(f.path, path.join(dir, `${Date.now()}-${crypto.randomBytes(3).toString('hex')}${ext}`));
+  try {
+    for (const f of req.files || []) {
+      if (!IMG.test(f.originalname)) continue;
+      // Telefon fotoğrafları 5-10 MB olabiliyor: 2048 px'e küçültülüp kaydedilir (paylaşım için yeterli)
+      let buf;
+      try { buf = await shrinkBuffer(f.path, 2048, 88); } catch { buf = fs.readFileSync(f.path); }
+      fs.writeFileSync(path.join(dir, `${Date.now()}-${crypto.randomBytes(3).toString('hex')}.jpg`), buf);
+    }
+  } finally {
+    for (const f of req.files || []) fs.rmSync(f.path, { force: true });
   }
   res.json(cities.getCity(req.params.name));
 }));
@@ -190,6 +200,7 @@ app.delete('/api/gonderiler/:id', wrap((req, res) => { db.prepare('DELETE FROM p
 // ---- Ayarlar ----
 app.get('/api/ayarlar', wrap((req, res) => res.json({
   ...settings.get(),
+  diskMB: usage(),
   hasLogo: ['logo.png', 'logo.jpg', 'logo.webp'].some((f) => fs.existsSync(path.join(cfg.ASSETS_DIR, f))),
   sources: { unsplash: !!cfg.keys.unsplash, pexels: !!cfg.keys.pexels, pixabay: !!cfg.keys.pixabay, wikimedia: true },
   meta: (() => {
@@ -253,7 +264,17 @@ app.post('/api/meta/sec', wrap((req, res) => {
 app.delete('/api/meta', wrap((req, res) => { metaApi.clearConnection(); res.json({ ok: true }); }));
 app.get('/api/meta-kontrol', wrap(async (req, res) => res.json(await checkConnection())));
 
+// Yükleme hataları (ör. çok büyük dosya) düz metin yerine anlaşılır mesajla dönsün
+app.use((err, req, res, next) => {
+  if (err && err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'Dosya çok büyük (en fazla 25 MB)' });
+  if (err && err.code === 'ENOSPC') return res.status(507).json({ error: 'Disk doldu, lütfen birazdan tekrar deneyin' });
+  res.status(500).json({ error: (err && err.message) || 'Hata' });
+});
+
 cron.schedule('* * * * *', () => tick().catch((e) => console.error('[zamanlayıcı]', e)));
+// Disk temizliği: açılışta ve her saat
+setTimeout(() => { try { cleanup(); } catch (e) { console.error('[temizlik]', e); } require('./cleanup').shrinkExisting().catch((e) => console.error('[temizlik]', e)); }, 5000);
+cron.schedule('17 * * * *', () => { try { cleanup(); } catch (e) { console.error('[temizlik]', e); } });
 
 app.listen(cfg.PORT, () => {
   console.log(`Sosyal Paylaşım çalışıyor: http://localhost:${cfg.PORT}  (veri: ${cfg.DATA_DIR})`);

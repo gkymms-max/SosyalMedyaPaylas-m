@@ -54,7 +54,10 @@ function readMeta(name) {
 
 function writeMeta(name, meta) {
   ensureCity(name);
-  fs.writeFileSync(path.join(cityDir(name), 'city.json'), JSON.stringify(meta, null, 2));
+  // Önce geçici dosyaya yaz: disk dolarsa city.json bozulmasın
+  const f = path.join(cityDir(name), 'city.json');
+  fs.writeFileSync(f + '.tmp', JSON.stringify(meta, null, 2));
+  fs.renameSync(f + '.tmp', f);
 }
 
 function listImages(name, sub) {
