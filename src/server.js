@@ -202,6 +202,21 @@ app.patch('/api/gonderiler/:id', wrap((req, res) => {
   res.json(db.prepare('SELECT * FROM posts WHERE id=?').get(p.id));
 }));
 
+// WhatsApp kanalı için: görseller WhatsApp ölçüsünde + hazır açıklama (resmi otomatik paylaşım yok, elle paylaşılır)
+app.post('/api/gonderiler/:id/whatsapp', wrap(async (req, res) => {
+  const post = db.prepare('SELECT * FROM posts WHERE id = ?').get(Number(req.params.id));
+  if (!post) return res.status(404).json({ error: 'Gönderi bulunamadı' });
+  const fmt = req.body.format === 'dikey' ? 'dikey' : 'kare';
+  let files = [post.image_file, ...String(post.extra_files || '').split(',')].filter(Boolean);
+  if (!files.length || files.some((f) => !fs.existsSync(path.join(cfg.RENDERS_DIR, f)))) {
+    // Eski gönderinin görselleri temizlenmişse yeniden çizilir
+    files = await require('./render').renderPost(post.city);
+    db.prepare('UPDATE posts SET image_file = ?, extra_files = ? WHERE id = ?').run(files[0], files.slice(1).join(','), post.id);
+  }
+  const out = [];
+  for (const f of files) out.push(await require('./render').renderWhatsApp(f, fmt));
+  res.json({ files: out, caption: require('./publisher').finalCaption(post), format: fmt });
+}));
 app.post('/api/gonderiler/:id/simdi', wrap(async (req, res) => res.json(await publish(Number(req.params.id)))));
 app.delete('/api/gonderiler/:id', wrap((req, res) => { db.prepare('DELETE FROM posts WHERE id=?').run(req.params.id); res.json({ ok: true }); }));
 

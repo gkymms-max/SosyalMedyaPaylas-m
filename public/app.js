@@ -20,6 +20,7 @@ const P = {
   left: 'M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12z', right: 'M8.6 16.6L10 18l6-6-6-6-1.4 1.4 4.6 4.6z',
   x: 'M18.3 5.7L16.9 4.3 12 9.2 7.1 4.3 5.7 5.7 10.6 12l-4.9 4.9 1.4 1.4 4.9-4.9 4.9 4.9 1.4-1.4-4.9-4.9z',
   image: 'M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5z',
+  whatsapp: 'M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm-3.2 5.5c.2 0 .4 0 .6.5l.8 1.9c.1.2 0 .4-.1.6l-.5.6c-.1.1-.2.3 0 .5.4.8 1 1.5 1.7 2.1.7.6 1.4 1 2.2 1.3.2.1.4 0 .5-.1l.7-.9c.2-.2.4-.2.6-.1l1.9.9c.2.1.4.2.4.4.1.3 0 1.2-.5 1.7s-1.3.9-2.1.8c-1.6-.2-3.3-1-4.7-2.3-1.4-1.3-2.4-3-2.6-4.4-.1-.8.2-1.6.7-2.1.2-.3.6-.4.9-.4z', download: 'M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3zM4 18h16v2H4z', share: 'M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z',
   send: 'M2 21l21-9L2 3v7l15 2-15 2z', eye: 'M12 5c-7 0-10 7-10 7s3 7 10 7 10-7 10-7-3-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z',
   refresh: 'M17.7 6.3A8 8 0 1 0 19.9 14h-2.1a6 6 0 1 1-1.5-6.2L13 11h7V4z',
   trash: 'M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z',
@@ -217,6 +218,7 @@ function renderPosts() {
         <div class="st-col">${badge(p.status)}</div>
         <div class="row-acts">
           ${p.status !== 'paylasildi' ? `<button class="icon-btn" data-act="now" title="Şimdi paylaş">${icon('send')}</button><button class="icon-btn" data-act="redo" title="Tasarımı yenile">${icon('refresh')}</button>` : ''}
+          ${p.image_file ? `<button class="icon-btn wa-btn ${p.status === 'paylasildi' ? 'hot' : ''}" data-act="wa" title="WhatsApp kanalı için görseller ve açıklama">${icon('whatsapp')}</button>` : ''}
           <button class="icon-btn" data-act="del" title="Sil">${icon('trash')}</button>
         </div>
         ${p.error ? `<div class="err">${esc(p.error)}</div>` : ''}
@@ -244,6 +246,7 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return; const id = b.closest('[data-id]').dataset.id;
   if (b.dataset.act === 'now' && await confirmBox('Şimdi paylaşılsın mı?', 'Gönderi seçili hesaplarda hemen yayınlanacak.', 'Paylaş'))
     busy(b, async () => { const r = await api(`/api/gonderiler/${id}/simdi`, { method: 'POST' }); r.ok ? toast('Gönderi paylaşıldı') : toast(r.errors.join(' | '), true); await refresh(); });
+  if (b.dataset.act === 'wa') return openWhatsApp(id);
   if (b.dataset.act === 'redo') busy(b, async () => { await api(`/api/gonderiler/${id}/yenile`, { method: 'POST' }); toast('Tasarım güncel görsellerle yenilendi'); await refresh(); });
   if (b.dataset.act === 'del' && await confirmBox('Gönderi silinsin mi?', "Bu işlem gönderiyi panelden kaldırır; Facebook/Instagram'da yayınlanmış olanı silmez.", 'Sil'))
     busy(b, async () => { await api(`/api/gonderiler/${id}`, { method: 'DELETE' }); toast('Gönderi silindi'); await refresh(); });
@@ -507,3 +510,34 @@ $('#metaTest').onclick = (e) => busy(e.currentTarget, async () => {
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (PAGES[h] && h !== current) go(h); });
 paintIcons();
 loadData().then(() => go(location.hash.slice(1))).catch((e) => toast(e.message, true));
+
+// WhatsApp kanalı: görseller WhatsApp ölçüsünde; sürükle-bırak, indir veya telefondan paylaş + açıklamayı kopyala
+const WAS = { id: null, format: 'kare', files: [], caption: '' };
+async function openWhatsApp(id, format) {
+  WAS.id = id; if (format) WAS.format = format;
+  const d = $('#waModal'); $$('#waFmt button').forEach((x) => x.classList.toggle('on', x.dataset.fmt === WAS.format));
+  $('#waGrid').className = 'wa-grid ' + WAS.format;
+  $('#waGrid').innerHTML = '<div class="gal-item sk"></div><div class="gal-item sk"></div><div class="gal-item sk"></div>';
+  if (!d.open) d.showModal();
+  try {
+    const r = await api(`/api/gonderiler/${id}/whatsapp`, { method: 'POST', json: { format: WAS.format } });
+    WAS.files = r.files; WAS.caption = r.caption; $('#waCap').value = r.caption;
+    $('#waGrid').innerHTML = r.files.map((f, i) => `<figure class="wa-item"><img src="/cikti/${enc(f)}" draggable="true" data-wa="${i}" title="Sürükleyip WhatsApp'a veya masaüstüne bırakın"><figcaption><span>${i + 1}. görsel</span><a class="icon-btn" href="/cikti/${enc(f)}" download="ozay-whatsapp-${i + 1}.jpg" title="İndir">${icon('download')}</a></figcaption></figure>`).join('');
+    $('#waShare').hidden = !(navigator.canShare && navigator.share);
+  } catch (err) { $('#waGrid').innerHTML = `<p class="muted">${esc(err.message)}</p>`; }
+}
+$('#waFmt').onclick = (e) => { const b = e.target.closest('[data-fmt]'); if (b && b.dataset.fmt !== WAS.format) openWhatsApp(WAS.id, b.dataset.fmt); };
+$('#waGrid').addEventListener('dragstart', (e) => {
+  const im = e.target.closest('[data-wa]'); if (!im) return; const i = Number(im.dataset.wa);
+  // Chrome: masaüstüne bırakınca dosya olarak kaydedilir
+  try { e.dataTransfer.setData('DownloadURL', `image/jpeg:ozay-whatsapp-${i + 1}.jpg:${new URL(im.src, location.href).href}`); } catch {}
+});
+$('#waCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#waCap').value); } catch { $('#waCap').select(); document.execCommand('copy'); } toast('Açıklama kopyalandı'); };
+$('#waAll').onclick = async () => { for (const a of $$('#waGrid a[download]')) { a.click(); await new Promise((r) => setTimeout(r, 400)); } };
+$('#waShare').onclick = async () => {
+  try {
+    const files = await Promise.all(WAS.files.map(async (f, i) => new File([await (await fetch('/cikti/' + enc(f))).blob()], `ozay-whatsapp-${i + 1}.jpg`, { type: 'image/jpeg' })));
+    try { await navigator.clipboard.writeText($('#waCap').value); } catch {}
+    await navigator.share({ files, text: $('#waCap').value });
+  } catch (err) { if (err.name !== 'AbortError') toast('Paylaşılamadı: ' + err.message, true); }
+};

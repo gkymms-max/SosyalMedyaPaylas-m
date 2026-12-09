@@ -349,3 +349,19 @@ dialog[open]{animation:pop .2s ease}@keyframes pop{from{opacity:0;transform:scal
 #cityTabs small{opacity:.6;margin-left:2px}#cityTabs button i{width:14px;height:14px}
 .city.archived .cover{height:120px}
 .btn.danger{color:#b42318}.btn.danger:hover{background:#fef3f2}
+
+/* WhatsApp paylaşım penceresi */
+.wa-btn{color:#1f9d55}.wa-btn.hot{background:#e7f7ee;color:#128c4a}
+.wa-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 22px 0}
+.wa-acts{display:flex;gap:8px}
+.wa-grid{display:grid;gap:12px;padding:14px 22px;overflow:auto;flex:1;min-height:0;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.wa-grid.dikey{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.wa-item{margin:0;border-radius:12px;overflow:hidden;background:#f3eef1;box-shadow:var(--sh-1)}
+.wa-item img{width:100%;display:block;cursor:grab;aspect-ratio:1/1;object-fit:cover}
+.wa-grid.dikey .wa-item img{aspect-ratio:9/16}
+.wa-item img:active{cursor:grabbing}
+.wa-item figcaption{display:flex;justify-content:space-between;align-items:center;padding:6px 6px 6px 12px;font-size:12px;color:var(--muted)}
+.wa-grid .gal-item.sk{height:220px}
+.wa-cap{display:flex;gap:10px;align-items:flex-end;padding:0 22px 20px;border-top:1px solid var(--line);padding-top:12px}
+.wa-cap .field{flex:1;margin:0}.wa-cap textarea{width:100%;resize:vertical}
+@media (max-width:640px){.wa-cap{flex-direction:column;align-items:stretch}.wa-grid{grid-template-columns:repeat(2,1fr)}}

@@ -71,4 +71,4 @@ async function tick() {
   } finally { running = false; }
 }
 
-module.exports = { publish, tick, buildCaption };
+module.exports = { publish, tick, buildCaption, finalCaption };

@@ -188,4 +188,28 @@ async function renderPost(cityName) {
   return [main, ...extras];
 }
 
-module.exports = { renderCity, renderPost };
+// WhatsApp için: tasarım hiç kırpılmadan ortalanır, kenarlar aynı görselin bulanık hâliyle doldurulur
+const WA = { kare: [1080, 1080], dikey: [1080, 1920] };
+async function renderWhatsApp(srcFile, fmt) {
+  const [w, h] = WA[fmt] || WA.kare;
+  const out = `wa-${fmt}-${srcFile}`;
+  const outPath = path.join(RENDERS_DIR, out);
+  if (fs.existsSync(outPath)) { const t = new Date(); fs.utimesSync(outPath, t, t); return out; }
+  const img = await loadImage(path.join(RENDERS_DIR, srcFile));
+  const c = createCanvas(w, h); const ctx = c.getContext('2d');
+  // Bulanık arka plan: küçültüp tekrar büyütmek yumuşak bir bulanıklık verir
+  const tiny = createCanvas(Math.round(w / 24), Math.round(h / 24));
+  drawCover(tiny.getContext('2d'), img, 0, 0, tiny.width, tiny.height);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(tiny, 0, 0, w, h);
+  ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(0, 0, w, h);
+  const s = Math.min(w / img.width, h / img.height);
+  const dw = Math.round(img.width * s), dh = Math.round(img.height * s);
+  const dx = Math.round((w - dw) / 2), dy = Math.round((h - dh) / 2);
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 30;
+  ctx.drawImage(img, dx, dy, dw, dh); ctx.restore();
+  fs.writeFileSync(outPath, await c.encode('jpeg', 90));
+  return out;
+}
+
+module.exports = { renderCity, renderPost, renderWhatsApp };
