@@ -80,7 +80,10 @@ function listCities() {
       const active = meta.active && manzara.includes(meta.active) ? meta.active : manzara[0] || null;
       const chosen = (meta.sevkiyat || []).filter((f) => sevkiyat.includes(f));
       for (const f of sevkiyat) if (chosen.length < 2 && !chosen.includes(f)) chosen.push(f);
-      return { ...meta, active, manzara, sevkiyatFiles: sevkiyat, sevkiyat: chosen, credit: active ? meta.credits[active] || null : null };
+      // Ana tasarımdaki iki çerçeve: ayrıca seçilir; seçilmemişse gönderi seçiminin ilk ikisi
+      const kapak = (meta.kapak || []).filter((f) => sevkiyat.includes(f)).slice(0, 2);
+      for (const f of [...chosen, ...sevkiyat]) if (kapak.length < 2 && !kapak.includes(f)) kapak.push(f);
+      return { ...meta, active, manzara, sevkiyatFiles: sevkiyat, sevkiyat: chosen, kapak, credit: active ? meta.credits[active] || null : null };
     });
 }
 

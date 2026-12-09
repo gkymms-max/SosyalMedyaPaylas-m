@@ -116,7 +116,7 @@ async function renderCity(cityName, opts = {}) {
   if (!city.active) throw new Error(`${city.name} için manzara görseli yok`);
   const dir = cities.cityDir(city.name);
   const bg = await loadImage(path.join(dir, 'manzara', city.active));
-  const ships = await Promise.all(city.sevkiyat.slice(0, 2).map((f) => loadImage(path.join(dir, 'sevkiyat', f))));
+  const ships = await Promise.all((city.kapak && city.kapak.length ? city.kapak : city.sevkiyat).slice(0, 2).map((f) => loadImage(path.join(dir, 'sevkiyat', f))));
   const logo = await loadLogo();
 
   const c = createCanvas(W, H);
