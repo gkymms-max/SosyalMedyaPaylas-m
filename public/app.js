@@ -13,6 +13,7 @@ const P = {
   settings: 'M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z',
   logout: 'M10 17l1.4-1.4-2.6-2.6H20v-2H8.8l2.6-2.6L10 7l-5 5zM4 21h8v-2H4V5h8V3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2z',
   menu: 'M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z',
+  archive: 'M3 4h18v4H3zM5 9h14v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zm5 3v2h4v-2z',
   search: 'M10 3a7 7 0 1 0 4.2 12.6l5.1 5.1 1.4-1.4-5.1-5.1A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z',
   plus: 'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z',
   list: 'M4 6h2v2H4zm4 0h12v2H8zM4 11h2v2H4zm4 0h12v2H8zm-4 5h2v2H4zm4 0h12v2H8z',
@@ -34,7 +35,7 @@ const EMPTY_SVG = `<svg viewBox="0 0 120 90" fill="none"><rect x="18" y="14" wid
 const emptyState = (title, text, btn = '') => `<div class="empty">${EMPTY_SVG}<b>${title}</b>${text}${btn}</div>`;
 
 // ---------- Yardımcılar ----------
-let CITIES = [], POSTS = [], SETTINGS = null;
+let CITIES = [], ARCHIVE = [], POSTS = [], SETTINGS = null;
 const state = { filter: '', view: 'liste', calMonth: new Date(), q: '' };
 
 function toast(msg, err) {
@@ -116,7 +117,8 @@ const PAGES = {
 };
 let current = 'genel';
 async function loadData() {
-  [CITIES, POSTS, SETTINGS] = await Promise.all([api('/api/sehirler'), api('/api/gonderiler'), api('/api/ayarlar')]);
+  let all; [all, POSTS, SETTINGS] = await Promise.all([api('/api/sehirler'), api('/api/gonderiler'), api('/api/ayarlar')]);
+  CITIES = all.filter((c) => !c.archived); ARCHIVE = all.filter((c) => c.archived).sort((a, b) => b.archived.localeCompare(a.archived));
   const planned = POSTS.filter((p) => p.status === 'planlandi').length;
   $('#cntPlan').textContent = planned || ''; $('#cntCity').textContent = CITIES.length || '';
   renderSideConn();
@@ -295,14 +297,17 @@ form.onsubmit = (e) => {
 
 // ---------- Şehirler ----------
 const CITY_MODE = {}; // şehir adı -> 'post' | 'kapak' (fotoğraflara tıklayınca neyin seçileceği)
+let CITY_TAB = 'aktif';
 function renderCities() {
+  $('#cityTabs').innerHTML = `<button type="button" data-tab="aktif" class="${CITY_TAB === 'aktif' ? 'on' : ''}">Aktif <small>${CITIES.length}</small></button><button type="button" data-tab="arsiv" class="${CITY_TAB === 'arsiv' ? 'on' : ''}">${icon('archive')}Arşiv <small>${ARCHIVE.length}</small></button>`;
+  if (CITY_TAB === 'arsiv') return renderArchive();
   const list = CITIES.filter((c) => matchQ(c.name));
   $('#cities').innerHTML = list.map((c) => {
     const [st, stText] = cityStatus(c);
     const kp = CITY_MODE[c.name] === 'kapak';
     return `<article class="city" data-city="${esc(c.name)}">
       <div class="cover">${c.active ? `<img data-z="manzara" data-zf="${esc(c.active)}" title="Büyüt" loading="lazy" src="${cityImg(c.name, 'manzara', c.active, 480)}" alt="">` : `<div class="noimg">${icon('image')}</div>`}
-        <div class="tools"><button class="icon-btn" data-c="preview" title="Tasarımı önizle">${icon('eye')}</button><button class="icon-btn" data-c="gallery" title="Galeriden seç">${icon('grid')}</button><button class="icon-btn" data-c="newimg" title="Rastgele yeni manzara">${icon('refresh')}</button><button class="icon-btn" data-c="newship" title="Bu şehir için yeni sevkiyat aç">${icon('plus')}</button><button class="icon-btn" data-c="delcity" title="Şehri sil">${icon('trash')}</button></div>
+        <div class="tools"><button class="icon-btn" data-c="preview" title="Tasarımı önizle">${icon('eye')}</button><button class="icon-btn" data-c="gallery" title="Galeriden seç">${icon('grid')}</button><button class="icon-btn" data-c="newimg" title="Rastgele yeni manzara">${icon('refresh')}</button><button class="icon-btn" data-c="newship" title="Bu şehir için yeni sevkiyat aç">${icon('plus')}</button><button class="icon-btn" data-c="archive" title="Arşive taşı">${icon('archive')}</button><button class="icon-btn" data-c="delcity" title="Şehri sil">${icon('trash')}</button></div>
         ${c.credit ? `<div class="credit">${esc(c.credit)}</div>` : ''}</div>
       <div class="city-b">
         <div class="city-t"><h3>${esc(c.name)}</h3><span class="badge b-${st}">${stText}</span></div>
@@ -314,14 +319,28 @@ function renderCities() {
         <details class="adv"><summary>Gelişmiş</summary><div class="inner">
           <label class="field">Ek (boş = otomatik)<input data-f="ek" value="${esc(c.ek)}" placeholder="ya, ye, a, e"></label>
           <label class="field">Görsel arama kelimesi<input data-f="query" value="${esc(c.query)}" placeholder="${esc(c.name)}"></label>
+          <label class="field">İngilizce adı (İngilizce açıklama için)<input data-f="en" value="${esc(c.en || '')}" placeholder="${esc(c.enName || '')}"></label>
           <button class="btn ghost sm" data-c="save">Kaydet</button></div></details>
         <div class="city-f"><button class="btn ghost sm" data-c="gallery">${icon('image')}Manzara seç</button><button class="btn ghost sm" data-c="preview">${icon('eye')}Önizle</button><button class="btn primary sm" data-new-post data-city="${esc(c.name)}" ${st !== 'ready' ? 'disabled' : ''}>${icon('calendar')}Planla</button></div>
       </div></article>`;
   }).join('') || `<div class="card" style="grid-column:1/-1">${emptyState(state.q ? 'Sonuç yok' : 'Henüz şehir yok', state.q ? 'Aramayı değiştirmeyi deneyin.' : 'Bir şehir ekleyin; manzara görseli otomatik bulunur.', state.q ? '' : `<br><button class="btn primary sm" onclick="$('#addCityBtn').click()">${icon('plus')}Şehir ekle</button>`)}</div>`;
 }
+function renderArchive() {
+  const list = ARCHIVE.filter((c) => matchQ(c.name));
+  const fmt = (iso) => new Date(iso).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  $('#cities').innerHTML = list.map((c) => `<article class="city archived" data-city="${esc(c.name)}">
+      <div class="cover">${c.active ? `<img data-z="manzara" data-zf="${esc(c.active)}" loading="lazy" src="${cityImg(c.name, 'manzara', c.active, 480)}" alt="">` : `<div class="noimg">${icon('image')}</div>`}</div>
+      <div class="city-b">
+        <div class="city-t"><h3>${esc(c.name)}</h3><span class="badge b-ready">${c.archivedReason === 'elle' ? 'Arşivlendi' : 'Paylaşıldı'}</span></div>
+        <p class="muted" style="font-size:12.5px;margin:0">${fmt(c.archived)} tarihinde arşivlendi · ${c.sevkiyatFiles.length} sevkiyat fotoğrafı</p>
+        <div class="thumbs">${c.sevkiyatFiles.map((f) => `<div class="th"><img loading="lazy" src="${cityImg(c.name, 'sevkiyat', f, 240)}"><button class="z" data-z="sevkiyat" data-zf="${esc(f)}" title="Büyüt">${icon('search')}</button></div>`).join('')}</div>
+        <div class="city-f"><button class="btn ghost sm" data-c="restore">${icon('refresh')}Geri al</button><button class="btn ghost sm danger" data-c="delcity">${icon('trash')}Sil</button></div>
+      </div></article>`).join('') || `<div class="card" style="grid-column:1/-1">${emptyState('Arşiv boş', 'Paylaşımı tamamlanan şehirler buraya otomatik taşınır.')}</div>`;
+}
+$('#cityTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { CITY_TAB = b.dataset.tab; renderCities(); } });
 $('#cities').addEventListener('click', async (e) => {
   const card = e.target.closest('.city'); if (!card) return; const name = card.dataset.city; const n = enc(name);
-  const c = CITIES.find((x) => x.name === name);
+  const c = CITIES.find((x) => x.name === name) || ARCHIVE.find((x) => x.name === name);
   // Büyüteç: fotoğrafı seçmeden büyük açar, oklarla aynı klasördeki diğerlerine geçilir
   const zb = e.target.closest('[data-z]');
   if (zb) {
@@ -333,8 +352,10 @@ $('#cities').addEventListener('click', async (e) => {
   const act = t.dataset.c;
   if (act === 'preview') return busy(t, async () => { const r = await api(`/api/onizleme/${n}`, { method: 'POST' }); showImage((r.files || [r.file]).map((f) => '/cikti/' + enc(f))); });
   if (act === 'gallery') return openGallery(name);
+  if (act === 'restore') { await api(`/api/sehirler/${encodeURIComponent(name)}/arsiv`, { method: 'POST', json: { geri: true } }); toast(`${name} arşivden çıkarıldı`); return refresh(); }
+  if (act === 'archive') { await api(`/api/sehirler/${encodeURIComponent(name)}/arsiv`, { method: 'POST', json: {} }); toast(`${name} arşive taşındı`); return refresh(); }
   if (act === 'newimg') return busy(t, async () => { await api(`/api/sehirler/${n}/yeni-gorsel`, { method: 'POST' }); toast(`${name} için yeni manzara bulundu`); await refresh(); });
-  if (act === 'save') return busy(t, async () => { await api(`/api/sehirler/${n}`, { method: 'PATCH', json: { ek: $('[data-f=ek]', card).value, query: $('[data-f=query]', card).value } }); toast('Kaydedildi'); await refresh(); });
+  if (act === 'save') return busy(t, async () => { await api(`/api/sehirler/${n}`, { method: 'PATCH', json: { ek: $('[data-f=ek]', card).value, query: $('[data-f=query]', card).value, en: $('[data-f=en]', card).value } }); toast('Kaydedildi'); await refresh(); });
   if (act === 'newship') return busy(t, async () => {
     const r = await api('/api/sehirler', { method: 'POST', json: { name } });
     toast(`${r.city.name} açıldı. Yeni sevkiyat fotoğraflarını oraya yükleyin.`); await refresh();
@@ -439,7 +460,7 @@ function tplPreview() {
   const up = c.name.toLocaleUpperCase('tr-TR');
   const V = 'aıoueiöüAIOUEİÖÜ', B = 'aıouAIOU'; let lv = ''; for (const ch of [...c.name].reverse()) if (V.includes(ch)) { lv = ch; break; }
   const ek = c.ek || ((V.includes(c.name.slice(-1)) ? 'y' : '') + (B.includes(lv) ? 'a' : 'e'));
-  $('#tplPreview').innerHTML = '<b>ozayplise</b> ' + esc($('#tpl').value.replaceAll('{SEHIR_EK}', up + '’' + ek.toLocaleUpperCase('tr-TR')).replaceAll('{Sehir}', c.name).replaceAll('{SEHIR}', up).replaceAll('{sehir_etiket}', c.name.toLocaleLowerCase('tr-TR')));
+  $('#tplPreview').innerHTML = '<b>ozayplise</b> ' + esc($('#tpl').value.replaceAll('{SEHIR_EK}', up + '’' + ek.toLocaleUpperCase('tr-TR')).replaceAll('{Sehir}', c.name).replaceAll('{SEHIR}', up).replaceAll('{City}', c.enName || c.name).replaceAll('{CITY}', (c.enName || c.name).toUpperCase()).replaceAll('{sehir_etiket}', c.name.toLocaleLowerCase('tr-TR')));
 }
 $('#tpl').addEventListener('input', tplPreview);
 $('.tokens').onclick = (e) => { const b = e.target.closest('[data-token]'); if (!b) return; const ta = $('#tpl'); const p = ta.selectionStart; ta.setRangeText(b.dataset.token, p, ta.selectionEnd, 'end'); ta.focus(); tplPreview(); };

@@ -86,7 +86,7 @@ function listCities() {
       // Ana tasarımdaki iki çerçeve: ayrıca seçilir; seçilmemişse gönderi seçiminin ilk ikisi
       const kapak = (meta.kapak || []).filter((f) => sevkiyat.includes(f)).slice(0, 2);
       for (const f of [...chosen, ...sevkiyat]) if (kapak.length < 2 && !kapak.includes(f)) kapak.push(f);
-      return { ...meta, active, manzara, sevkiyatFiles: sevkiyat, sevkiyat: chosen, kapak, credit: active ? meta.credits[active] || null : null };
+      return { ...meta, enName: require('./english').englishName(titleTR(baseName(meta.name || name)), meta.en), active, manzara, sevkiyatFiles: sevkiyat, sevkiyat: chosen, kapak, credit: active ? meta.credits[active] || null : null };
     });
 }
 

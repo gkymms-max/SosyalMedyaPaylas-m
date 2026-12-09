@@ -4,11 +4,15 @@ const settings = require('./settings');
 const { renderPost } = require('./render');
 const { postFacebook, postInstagram } = require('./meta');
 const { cityHeadline } = require('./turkish');
+const { englishName } = require('./english');
 
 function buildCaption(cityName, template) {
   const c = cities.getCity(cityName);
   const tpl = template ?? settings.get().captionTemplate;
+  const en = englishName(cities.titleTR(cities.baseName(c.name)), c.en);
   return tpl
+    .replaceAll('{City}', en)
+    .replaceAll('{CITY}', en.toUpperCase())
     .replaceAll('{SEHIR_EK}', cityHeadline(cities.baseName(c.name), c.ek))
     .replaceAll('{Sehir}', cities.titleTR(cities.baseName(c.name)))
     .replaceAll('{SEHIR}', cities.baseName(c.name).toLocaleUpperCase('tr-TR'))
@@ -51,6 +55,7 @@ async function publish(postId) {
   } catch (e) { errors.push(e.message); }
   db.prepare('UPDATE posts SET status=?, error=? WHERE id=?')
     .run(errors.length ? 'hata' : 'paylasildi', errors.join(' | ') || null, post.id);
+  if (!errors.length) await require('./archive').afterPublish(post.city);
   return { ok: !errors.length, errors };
 }
 

@@ -21,5 +21,11 @@ try {
   const cur = get().captionTemplate; const fixed = cur.replace(/\{SEHIR_EK\}(\s+bayi)/gi, '{Sehir}$1');
   if (fixed !== cur && fs.existsSync(FILE)) set({ captionTemplate: fixed });
 } catch {}
+// İngilizce satırda ("Congratulations ... dealer") Türkçe ad yerine İngilizce ad kullanılsın: Almanya → Germany
+try {
+  const cur = get().captionTemplate;
+  const fixed = cur.split('\n').map((l) => (/congratulations|dealer|our dear/i.test(l) ? l.replaceAll('{SEHIR}', '{CITY}').replaceAll('{Sehir}', '{City}').replace(/\{SEHIR_EK\}/g, '{CITY}') : l)).join('\n');
+  if (fixed !== cur && fs.existsSync(FILE)) set({ captionTemplate: fixed });
+} catch {}
 
 module.exports = { get, set };

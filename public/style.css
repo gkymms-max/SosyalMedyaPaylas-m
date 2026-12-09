@@ -345,3 +345,7 @@ dialog[open]{animation:pop .2s ease}@keyframes pop{from{opacity:0;transform:scal
 @media (max-width:760px){.img-modal .prev{left:6px}.img-modal .next{right:6px}}
 
 .tokens small{opacity:.6;font-weight:500;margin-left:2px}
+
+#cityTabs small{opacity:.6;margin-left:2px}#cityTabs button i{width:14px;height:14px}
+.city.archived .cover{height:120px}
+.btn.danger{color:#b42318}.btn.danger:hover{background:#fef3f2}

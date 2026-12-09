@@ -108,6 +108,7 @@ app.patch('/api/sehirler/:name', wrap((req, res) => {
   const c = cities.getCity(req.params.name);
   if (typeof req.body.ek === 'string') meta.ek = req.body.ek.trim().toLowerCase();
   if (typeof req.body.query === 'string') meta.query = req.body.query.trim();
+  if (typeof req.body.en === 'string') meta.en = req.body.en.trim();
   if (typeof req.body.active === 'string' && c.manzara.includes(req.body.active)) meta.active = req.body.active;
   if (Array.isArray(req.body.kapak)) meta.kapak = req.body.kapak.filter((f) => c.sevkiyatFiles.includes(f)).slice(0, 2);
   if (Array.isArray(req.body.sevkiyat)) meta.sevkiyat = req.body.sevkiyat.filter((f) => c.sevkiyatFiles.includes(f)).slice(0, 9); // Instagram en fazla 10 görsel: 1 tasarım + 9 sevkiyat
@@ -129,6 +130,13 @@ app.post('/api/sehirler/:name/sevkiyat', upload.array('files', 20), wrap(async (
     for (const f of req.files || []) fs.rmSync(f.path, { force: true });
   }
   res.json(cities.getCity(req.params.name));
+}));
+
+app.post('/api/sehirler/:name/arsiv', wrap(async (req, res) => {
+  const { archiveCity, restoreCity } = require('./archive');
+  const name = cities.getCity(req.params.name).name;
+  if (req.body && req.body.geri) restoreCity(name); else await archiveCity(name, 'elle');
+  res.json({ ok: true });
 }));
 
 // Şehir klasörünü tamamen sil (planlanmış gönderiler etkilenmez: görselleri ayrı saklanır)
