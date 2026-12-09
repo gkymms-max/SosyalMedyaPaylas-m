@@ -303,8 +303,8 @@ function renderCities() {
         ${c.credit ? `<div class="credit">${esc(c.credit)}</div>` : ''}</div>
       <div class="city-b">
         <div class="city-t"><h3>${esc(c.name)}</h3><span class="badge b-${st}">${stText}</span></div>
-        <div><div class="lbl"><span>Sevkiyat fotoğrafları</span><span>${c.sevkiyat.length}/2 seçili</span></div>
-          <div class="thumbs" style="margin-top:8px">${c.sevkiyatFiles.map((f) => `<div class="th ${c.sevkiyat.includes(f) ? 'sel' : ''}" data-s="${esc(f)}" title="Tasarımda kullan"><img loading="lazy" src="${cityImg(c.name, 'sevkiyat', f, 240)}"><button class="x" data-ds="${esc(f)}">×</button></div>`).join('')}
+        <div><div class="lbl"><span>Sevkiyat fotoğrafları</span><span title="İlk iki seçilen ana tasarımda da görünür">${c.sevkiyat.length} seçili · ${c.sevkiyat.length + 1} sayfa</span></div>
+          <div class="thumbs" style="margin-top:8px">${c.sevkiyatFiles.map((f) => `<div class="th ${c.sevkiyat.includes(f) ? 'sel' : ''}" data-s="${esc(f)}" title="${c.sevkiyat.includes(f) ? `${c.sevkiyat.indexOf(f) + 2}. sayfa · çıkarmak için tıkla` : 'Gönderiye ekle'}">${c.sevkiyat.includes(f) ? `<span class="ord">${c.sevkiyat.indexOf(f) + 1}</span>` : ''}<img loading="lazy" src="${cityImg(c.name, 'sevkiyat', f, 240)}"><button class="x" data-ds="${esc(f)}">×</button></div>`).join('')}
           <label class="add-th" title="Fotoğraf yükle">${icon('plus')}<input type="file" accept="image/*" multiple hidden data-upload></label></div></div>
         ${c.manzara.length > 1 ? `<details class="adv"><summary>Önceki manzaralar (${c.manzara.length})</summary><div class="inner thumbs">${c.manzara.map((f) => `<div class="th ${f === c.active ? 'sel' : ''}" data-m="${esc(f)}"><img loading="lazy" src="${cityImg(c.name, 'manzara', f, 240)}"><button class="x" data-dm="${esc(f)}">×</button></div>`).join('')}</div></details>` : ''}
         <details class="adv"><summary>Gelişmiş</summary><div class="inner">
@@ -338,7 +338,8 @@ $('#cities').addEventListener('click', async (e) => {
   }
   if (t.dataset.m) { await api(`/api/sehirler/${n}`, { method: 'PATCH', json: { active: t.dataset.m } }); return refresh(); }
   if (t.dataset.s) {
-    let sel = c.sevkiyat.filter((f) => f !== t.dataset.s); if (!c.sevkiyat.includes(t.dataset.s)) sel = [...sel, t.dataset.s].slice(-2);
+    let sel = c.sevkiyat.filter((f) => f !== t.dataset.s); if (!c.sevkiyat.includes(t.dataset.s)) { if (sel.length >= 9) return toast('En fazla 9 sevkiyat fotoğrafı seçilebilir (Instagram sınırı 10 görsel)', true); sel = [...sel, t.dataset.s]; }
+    if (!sel.length) return toast('En az 1 sevkiyat fotoğrafı seçili olmalı', true);
     await api(`/api/sehirler/${n}`, { method: 'PATCH', json: { sevkiyat: sel } }); return refresh();
   }
 });

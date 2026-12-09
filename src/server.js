@@ -105,7 +105,7 @@ app.patch('/api/sehirler/:name', wrap((req, res) => {
   if (typeof req.body.ek === 'string') meta.ek = req.body.ek.trim().toLowerCase();
   if (typeof req.body.query === 'string') meta.query = req.body.query.trim();
   if (typeof req.body.active === 'string' && c.manzara.includes(req.body.active)) meta.active = req.body.active;
-  if (Array.isArray(req.body.sevkiyat)) meta.sevkiyat = req.body.sevkiyat.filter((f) => c.sevkiyatFiles.includes(f)).slice(0, 2);
+  if (Array.isArray(req.body.sevkiyat)) meta.sevkiyat = req.body.sevkiyat.filter((f) => c.sevkiyatFiles.includes(f)).slice(0, 9); // Instagram en fazla 10 görsel: 1 tasarım + 9 sevkiyat
   cities.writeMeta(c.name, meta);
   res.json(cities.getCity(c.name));
 }));

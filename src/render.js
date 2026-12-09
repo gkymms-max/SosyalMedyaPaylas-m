@@ -183,7 +183,8 @@ async function renderPost(cityName) {
   const logo = await loadLogo();
   const dir = cities.cityDir(city.name);
   const extras = [];
-  for (const f of city.sevkiyat.slice(0, 2)) extras.push(await renderShipment(path.join(dir, 'sevkiyat', f), logo));
+  // Seçilen tüm sevkiyat fotoğrafları ayrı sayfa olur (seçim sırasıyla, en fazla 9)
+  for (const f of city.sevkiyat.slice(0, 9)) extras.push(await renderShipment(path.join(dir, 'sevkiyat', f), logo));
   return [main, ...extras];
 }
 
