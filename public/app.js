@@ -21,6 +21,7 @@ const P = {
   x: 'M18.3 5.7L16.9 4.3 12 9.2 7.1 4.3 5.7 5.7 10.6 12l-4.9 4.9 1.4 1.4 4.9-4.9 4.9 4.9 1.4-1.4-4.9-4.9z',
   image: 'M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5z',
   whatsapp: 'M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm-3.2 5.5c.2 0 .4 0 .6.5l.8 1.9c.1.2 0 .4-.1.6l-.5.6c-.1.1-.2.3 0 .5.4.8 1 1.5 1.7 2.1.7.6 1.4 1 2.2 1.3.2.1.4 0 .5-.1l.7-.9c.2-.2.4-.2.6-.1l1.9.9c.2.1.4.2.4.4.1.3 0 1.2-.5 1.7s-1.3.9-2.1.8c-1.6-.2-3.3-1-4.7-2.3-1.4-1.3-2.4-3-2.6-4.4-.1-.8.2-1.6.7-2.1.2-.3.6-.4.9-.4z', download: 'M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3zM4 18h16v2H4z', share: 'M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z',
+  edit: 'M4 17.3V20h2.7l8-8-2.7-2.7zM19.7 7.3a1 1 0 0 0 0-1.4L18.1 4.3a1 1 0 0 0-1.4 0l-1.3 1.3 2.7 2.7z',
   send: 'M2 21l21-9L2 3v7l15 2-15 2z', eye: 'M12 5c-7 0-10 7-10 7s3 7 10 7 10-7 10-7-3-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z',
   refresh: 'M17.7 6.3A8 8 0 1 0 19.9 14h-2.1a6 6 0 1 1-1.5-6.2L13 11h7V4z',
   trash: 'M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z',
@@ -217,6 +218,7 @@ function renderPosts() {
         <div class="plat-col">${plats(p.platforms)}</div>
         <div class="st-col">${badge(p.status)}</div>
         <div class="row-acts">
+          ${['planlandi', 'hata'].includes(p.status) ? `<button class="icon-btn" data-act="edit" title="Düzenle">${icon('edit')}</button>` : ''}
           ${p.status !== 'paylasildi' ? `<button class="icon-btn" data-act="now" title="Şimdi paylaş">${icon('send')}</button><button class="icon-btn" data-act="redo" title="Tasarımı yenile">${icon('refresh')}</button>` : ''}
           ${p.image_file ? `<button class="icon-btn wa-btn ${p.status === 'paylasildi' ? 'hot' : ''}" data-act="wa" title="WhatsApp kanalı için görseller ve açıklama">${icon('whatsapp')}</button>` : ''}
           <button class="icon-btn" data-act="del" title="Sil">${icon('trash')}</button>
@@ -247,6 +249,7 @@ document.addEventListener('click', async (e) => {
   if (b.dataset.act === 'now' && await confirmBox('Şimdi paylaşılsın mı?', 'Gönderi seçili hesaplarda hemen yayınlanacak.', 'Paylaş'))
     busy(b, async () => { const r = await api(`/api/gonderiler/${id}/simdi`, { method: 'POST' }); r.ok ? toast('Gönderi paylaşıldı') : toast(r.errors.join(' | '), true); await refresh(); });
   if (b.dataset.act === 'wa') return openWhatsApp(id);
+  if (b.dataset.act === 'edit') { const p = POSTS.find((x) => String(x.id) === String(id)); if (p) openDrawer({ edit: p }); return; }
   if (b.dataset.act === 'redo') busy(b, async () => { await api(`/api/gonderiler/${id}/yenile`, { method: 'POST' }); toast('Tasarım güncel görsellerle yenilendi'); await refresh(); });
   if (b.dataset.act === 'del' && await confirmBox('Gönderi silinsin mi?', "Bu işlem gönderiyi panelden kaldırır; Facebook/Instagram'da yayınlanmış olanı silmez.", 'Sil'))
     busy(b, async () => { await api(`/api/gonderiler/${id}`, { method: 'DELETE' }); toast('Gönderi silindi'); await refresh(); });
@@ -254,18 +257,42 @@ document.addEventListener('click', async (e) => {
 
 // ---------- Yeni gönderi paneli ----------
 const form = $('#postForm');
-function openDrawer({ city = '', date } = {}) {
-  form.city.innerHTML = '<option value="">Şehir seçin…</option>' + CITIES.map((c) => `<option ${cityStatus(c)[0] !== 'ready' ? 'disabled' : ''} value="${esc(c.name)}">${esc(c.name)}${cityStatus(c)[0] !== 'ready' ? ' — ' + cityStatus(c)[1] : ''}</option>`).join('');
+let EDIT = null; // düzenlenen planlı gönderi
+function showPv(files) {
+  const full = files.map((f) => '/cikti/' + enc(f)).join('|');
+  $('#pv').innerHTML = `<img src="/kucuk/${enc(files[0])}?w=960" data-full="${full}">${files.length > 1 ? `<span class="pv-badge">${icon('copy')}1 / ${files.length}</span>` : ''}`;
+  $('#pvStrip').innerHTML = files.length > 1 ? `<p>Kaydırmalı gönderi · ${files.length} görsel</p><div>${files.map((f, i) => `<img src="/kucuk/${enc(f)}?w=240" data-full="${full}" data-i="${i}" title="${i ? 'Sevkiyat ' + i : 'Ana tasarım'}">`).join('')}</div>` : '';
+  paintIcons($('#pv'));
+}
+function openDrawer({ city = '', date, edit } = {}) {
+  EDIT = edit || null;
+  $('#drawer h2').textContent = EDIT ? 'Gönderiyi düzenle' : 'Yeni gönderi';
+  $('#drawer header p').textContent = EDIT ? 'Tarih, açıklama, platform veya şehri değiştirebilirsiniz' : 'Tasarım otomatik hazırlanır';
+  $('#postSubmit').innerHTML = EDIT ? `${icon('check')}Kaydet` : `${icon('send')}Planla`;
+  $('#pvRedo').hidden = !EDIT;
+  if (EDIT) { city = ''; date = EDIT.scheduled_at; }
+  const extra = EDIT && !CITIES.some((c) => c.name === EDIT.city) ? `<option value="${esc(EDIT.city)}">${esc(EDIT.city)}</option>` : '';
+  form.city.innerHTML = '<option value="">Şehir seçin…</option>' + extra + CITIES.map((c) => `<option ${cityStatus(c)[0] !== 'ready' ? 'disabled' : ''} value="${esc(c.name)}">${esc(c.name)}${cityStatus(c)[0] !== 'ready' ? ' — ' + cityStatus(c)[1] : ''}</option>`).join('');
   const d = date ? new Date(date) : new Date(Date.now() + 86400000);
-  if (d < new Date()) d.setTime(Date.now() + 3600000);
+  if (d < new Date() && !EDIT) d.setTime(Date.now() + 3600000);
+  if (EDIT) form.time.value = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   form.date.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   form.caption.value = ''; updateCount();
   $('#pv').innerHTML = `<div class="pv-empty">${icon('image')}Şehir seçince tasarım burada görünür</div>`; $('#pvStrip').innerHTML = '';
   const quick = [['Yarın 10:00', 1, '10:00'], ['Yarın 19:00', 1, '19:00'], ['3 gün sonra', 3, '10:00'], ['Haftaya', 7, '10:00']];
   $('#quickDates').innerHTML = quick.map(([l, n, t]) => `<button type="button" data-q="${n}|${t}">${l}</button>`).join('');
   document.body.classList.add('drawer-open'); $('#drawer').setAttribute('aria-hidden', 'false');
-  if (city) { form.city.value = city; form.city.dispatchEvent(new Event('change')); } else setTimeout(() => form.city.focus(), 300);
+  if (EDIT) {
+    form.city.value = EDIT.city; form.caption.value = EDIT.caption; updateCount();
+    const pl = EDIT.platforms.split(','); form.facebook.checked = pl.includes('facebook'); form.instagram.checked = pl.includes('instagram');
+    showPv(filesOf(EDIT));
+  } else if (city) { form.city.value = city; form.city.dispatchEvent(new Event('change')); } else setTimeout(() => form.city.focus(), 300);
 }
+$('#pvRedo').onclick = () => busy($('#pvRedo'), async () => {
+  // Şehirdeki güncel fotoğraf seçimiyle tasarımı yeniden çiz
+  const r = await api(`/api/gonderiler/${EDIT.id}/yenile`, { method: 'POST' });
+  EDIT = { ...EDIT, image_file: r.files[0], extra_files: r.files.slice(1).join(',') }; showPv(r.files); toast('Tasarım güncel görsellerle yenilendi'); refresh();
+});
 function closeDrawer() { document.body.classList.remove('drawer-open'); $('#drawer').setAttribute('aria-hidden', 'true'); }
 document.addEventListener('click', (e) => {
   const n = e.target.closest('[data-new-post]'); if (n && !e.target.closest('[data-full]')) { e.preventDefault(); openDrawer({ city: n.dataset.city, date: n.dataset.date }); }
@@ -280,12 +307,9 @@ form.city.addEventListener('change', async () => {
   const city = form.city.value; if (!city) return;
   $('#pv').innerHTML = '<div class="skel" style="width:100%;height:100%"></div>'; $('#pvStrip').innerHTML = '';
   const [cap, pv] = await Promise.allSettled([api('/api/aciklama/' + enc(city)), api('/api/onizleme/' + enc(city), { method: 'POST' })]);
-  if (cap.status === 'fulfilled' && !form.caption.value) { form.caption.value = cap.value.caption; updateCount(); }
-  if (pv.status === 'fulfilled') {
-    const files = pv.value.files || [pv.value.file]; const full = files.map((f) => '/cikti/' + enc(f)).join('|');
-    $('#pv').innerHTML = `<img src="/kucuk/${enc(files[0])}?w=960" data-full="${full}">${files.length > 1 ? `<span class="pv-badge">${icon('copy')}1 / ${files.length}</span>` : ''}`;
-    $('#pvStrip').innerHTML = files.length > 1 ? `<p>Kaydırmalı gönderi · ${files.length} görsel</p><div>${files.map((f, i) => `<img src="/kucuk/${enc(f)}?w=240" data-full="${full}" data-i="${i}" title="${i ? 'Sevkiyat ' + i : 'Ana tasarım'}">`).join('')}</div>` : '';
-  } else { $('#pv').innerHTML = `<div class="pv-empty">${icon('alert')}${esc(pv.reason.message)}</div>`; $('#pvStrip').innerHTML = ''; }
+  if (cap.status === 'fulfilled' && (!form.caption.value || EDIT)) { form.caption.value = cap.value.caption; updateCount(); }
+  if (pv.status === 'fulfilled') showPv(pv.value.files || [pv.value.file]);
+  else { $('#pv').innerHTML = `<div class="pv-empty">${icon('alert')}${esc(pv.reason.message)}</div>`; $('#pvStrip').innerHTML = ''; }
   paintIcons($('#pv'));
 });
 form.onsubmit = (e) => {
@@ -293,7 +317,9 @@ form.onsubmit = (e) => {
   const platforms = ['facebook', 'instagram'].filter((p) => form[p].checked);
   if (!platforms.length) return toast('En az bir platform seçin', true);
   busy($('#postSubmit'), async () => {
-    await api('/api/gonderiler', { method: 'POST', json: { city: form.city.value, scheduled_at: new Date(`${form.date.value}T${form.time.value}`).toISOString(), caption: form.caption.value, platforms } });
+    const body = { city: form.city.value, scheduled_at: new Date(`${form.date.value}T${form.time.value}`).toISOString(), caption: form.caption.value, platforms };
+    if (EDIT) { await api(`/api/gonderiler/${EDIT.id}`, { method: 'PATCH', json: body }); closeDrawer(); toast('Gönderi güncellendi'); return refresh(); }
+    await api('/api/gonderiler', { method: 'POST', json: body });
     closeDrawer(); toast('Gönderi planlandı'); await refresh();
   });
 };

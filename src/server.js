@@ -194,9 +194,23 @@ app.post('/api/gonderiler/:id/yenile', wrap(async (req, res) => {
   res.json({ file: files[0], files });
 }));
 
-app.patch('/api/gonderiler/:id', wrap((req, res) => {
+app.patch('/api/gonderiler/:id', wrap(async (req, res) => {
   const p = db.prepare('SELECT * FROM posts WHERE id=?').get(req.params.id);
   if (!p) throw new Error('Gönderi yok');
+  if (['paylasildi', 'paylasiliyor'].includes(p.status)) throw new Error('Paylaşılmış gönderi düzenlenemez');
+  if (req.body.city && req.body.city !== p.city) {
+    // Şehir değiştiyse tasarım yeni şehrin görselleriyle yeniden çizilir
+    const city = cities.getCity(req.body.city);
+    if (city.sevkiyat.length < 1) throw new Error(`${city.name}/sevkiyat klasörüne fotoğraf ekleyin`);
+    const files = await renderPost(city.name);
+    db.prepare('UPDATE posts SET city=?, image_file=?, extra_files=? WHERE id=?').run(city.name, files[0], files.slice(1).join(',') || null, p.id);
+  }
+  if (Array.isArray(req.body.platforms)) {
+    const platforms = req.body.platforms.filter((x) => ['facebook', 'instagram'].includes(x));
+    if (!platforms.length) throw new Error('En az bir platform seçin');
+    db.prepare('UPDATE posts SET platforms=? WHERE id=?').run(platforms.join(','), p.id);
+  }
+  if (req.body.scheduled_at && isNaN(new Date(req.body.scheduled_at))) throw new Error('Tarih geçersiz');
   if (req.body.caption !== undefined) db.prepare('UPDATE posts SET caption=? WHERE id=?').run(String(req.body.caption), p.id);
   if (req.body.scheduled_at) db.prepare("UPDATE posts SET scheduled_at=?, status=CASE WHEN status='hata' THEN 'planlandi' ELSE status END WHERE id=?").run(new Date(req.body.scheduled_at).toISOString(), p.id);
   res.json(db.prepare('SELECT * FROM posts WHERE id=?').get(p.id));

@@ -365,3 +365,4 @@ dialog[open]{animation:pop .2s ease}@keyframes pop{from{opacity:0;transform:scal
 .wa-cap{display:flex;gap:10px;align-items:flex-end;padding:0 22px 20px;border-top:1px solid var(--line);padding-top:12px}
 .wa-cap .field{flex:1;margin:0}.wa-cap textarea{width:100%;resize:vertical}
 @media (max-width:640px){.wa-cap{flex-direction:column;align-items:stretch}.wa-grid{grid-template-columns:repeat(2,1fr)}}
+#pvRedo{margin:-4px 0 14px}
