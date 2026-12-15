@@ -212,4 +212,67 @@ async function renderWhatsApp(srcFile, fmt) {
   return out;
 }
 
-module.exports = { renderCity, renderPost, renderWhatsApp };
+// ---- TikTok (dikey 9:16, 1080x1920) ----
+// TikTok'un kendi yazıları üstte (~140px), altta (~380px) ve sağdaki düğmeler (~140px) görselin üstüne biner;
+// önemli her şey bu güvenli alanın içinde tutulur.
+const TW = 1080, TH = 1920, TTOP = 150, TBOT = TH - 330;
+function drawFrameTall(ctx, logo) {
+  const m = 60, topGapW = 380, botGapW = 420;
+  ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.beginPath();
+  ctx.moveTo(TW / 2 - topGapW / 2, TTOP); ctx.lineTo(m, TTOP); ctx.lineTo(m, TBOT); ctx.lineTo(TW / 2 - botGapW / 2, TBOT);
+  ctx.moveTo(TW / 2 + botGapW / 2, TBOT); ctx.lineTo(TW - m, TBOT); ctx.lineTo(TW - m, TTOP); ctx.lineTo(TW / 2 + topGapW / 2, TTOP);
+  ctx.stroke(); ctx.restore();
+  drawLogo(ctx, logo, TW / 2, TTOP, 320, 80, false);
+  drawLogo(ctx, logo, TW / 2, TBOT, 320, 80, true);
+}
+function shadeTall(ctx) {
+  const g = ctx.createLinearGradient(0, 0, 0, TH);
+  g.addColorStop(0, 'rgba(0,0,0,0.30)'); g.addColorStop(0.15, 'rgba(0,0,0,0)');
+  g.addColorStop(0.55, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.55)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, TW, TH);
+}
+async function renderCityTall(cityName, opts = {}) {
+  const city = cities.getCity(cityName);
+  if (!city.active) throw new Error(`${city.name} için manzara görseli yok`);
+  const dir = cities.cityDir(city.name);
+  const bg = await loadImage(path.join(dir, 'manzara', city.active));
+  const ships = await Promise.all((city.kapak && city.kapak.length ? city.kapak : city.sevkiyat).slice(0, 2).map((f) => loadImage(path.join(dir, 'sevkiyat', f))));
+  const logo = await loadLogo();
+  const c = createCanvas(TW, TH); const ctx = c.getContext('2d');
+  drawCover(ctx, bg, 0, 0, TW, TH);
+  shadeTall(ctx);
+  drawFrameTall(ctx, logo);
+  drawPhoto(ctx, ships[0], 290, 700, 400, 520, -8);
+  drawPhoto(ctx, ships[1] || ships[0], 735, 720, 370, 490, 9); // sağdaki TikTok düğmelerinden uzak
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 4; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+  ctx.font = `112px ${DISPLAY}`;
+  ctx.fillText(opts.topText || 'Sevkiyatımız', 130, 1250);
+  const headline = cityHeadline(cities.baseName(city.name), city.ek);
+  ctx.fillStyle = YELLOW; ctx.textAlign = 'right';
+  fitFont(ctx, headline, DISPLAY, 128, 780); // sağdaki TikTok düğmelerine taşmasın
+  ctx.fillText(headline, 900, 1400);
+  ctx.restore();
+  return save(c);
+}
+async function renderShipmentTall(imgPath, logo) {
+  const img = await loadImage(imgPath);
+  const c = createCanvas(TW, TH); const ctx = c.getContext('2d');
+  drawCover(ctx, img, 0, 0, TW, TH);
+  shadeTall(ctx);
+  drawFrameTall(ctx, logo);
+  return save(c);
+}
+// TikTok fotoğraf gönderisi: [ana tasarım, sevkiyat sayfaları...] hepsi 1080x1920
+async function renderTikTok(cityName) {
+  const city = cities.getCity(cityName);
+  const main = await renderCityTall(cityName);
+  const logo = await loadLogo();
+  const dir = cities.cityDir(city.name);
+  const extras = [];
+  for (const f of city.sevkiyat.slice(0, 9)) extras.push(await renderShipmentTall(path.join(dir, 'sevkiyat', f), logo));
+  return [main, ...extras];
+}
+
+module.exports = { renderCity, renderPost, renderWhatsApp, renderTikTok };
