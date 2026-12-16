@@ -251,6 +251,7 @@ app.get('/api/ayarlar', wrap((req, res) => res.json({
   ...settings.get(),
   diskMB: usage(),
   hasLogo: ['logo.png', 'logo.jpg', 'logo.webp'].some((f) => fs.existsSync(path.join(cfg.ASSETS_DIR, f))),
+  hasMusic: ['muzik.mp3', 'muzik.m4a', 'muzik.aac', 'muzik.wav'].some((f) => fs.existsSync(path.join(cfg.ASSETS_DIR, f))),
   sources: { unsplash: !!cfg.keys.unsplash, pexels: !!cfg.keys.pexels, pixabay: !!cfg.keys.pixabay, wikimedia: true },
   meta: (() => {
     const c = metaApi.creds();
@@ -271,6 +272,15 @@ app.post('/api/logo', upload.single('file'), wrap((req, res) => {
   fs.renameSync(req.file.path, path.join(cfg.ASSETS_DIR, 'logo' + ext));
   res.json({ ok: true });
 }));
+// TikTok videosu için müzik (kullanım hakkı olan bir dosya)
+const MUSIC = ['muzik.mp3', 'muzik.m4a', 'muzik.aac', 'muzik.wav'];
+app.post('/api/muzik', upload.single('file'), wrap((req, res) => {
+  if (!req.file || !/\.(mp3|m4a|aac|wav)$/i.test(req.file.originalname)) { if (req.file) fs.rmSync(req.file.path, { force: true }); throw new Error('MP3, M4A veya WAV müzik dosyası yükleyin'); }
+  for (const f of MUSIC) fs.rmSync(path.join(cfg.ASSETS_DIR, f), { force: true });
+  fs.renameSync(req.file.path, path.join(cfg.ASSETS_DIR, 'muzik' + path.extname(req.file.originalname).toLowerCase()));
+  res.json({ ok: true, name: req.file.originalname });
+}));
+app.delete('/api/muzik', wrap((req, res) => { for (const f of MUSIC) fs.rmSync(path.join(cfg.ASSETS_DIR, f), { force: true }); res.json({ ok: true }); }));
 app.get('/logo', wrap((req, res) => {
   const f = ['logo.png', 'logo.jpg', 'logo.webp'].map((x) => path.join(cfg.ASSETS_DIR, x)).find((x) => fs.existsSync(x));
   if (!f) return res.status(404).end();

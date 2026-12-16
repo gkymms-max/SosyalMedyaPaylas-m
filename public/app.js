@@ -593,6 +593,7 @@ async function loadTikTok() {
   }
   const fmt = SETTINGS.tiktokFormat || 'video';
   html += `<div class="seg tt-fmt" id="ttFmt" style="margin-top:12px"><button type="button" data-fmt="video" class="${fmt === 'video' ? 'on' : ''}">Hareketli video</button><button type="button" data-fmt="foto" class="${fmt === 'foto' ? 'on' : ''}">Fotoğraf gönderisi</button></div>`;
+  html += `<div class="tt-music"><div><b>Video müziği</b><small>${SETTINGS.hasMusic ? 'Müzik yüklü, videolara eklenir' : 'Yüklenmezse video sessiz olur'}</small></div><label class="btn ghost sm">${SETTINGS.hasMusic ? 'Değiştir' : 'Müzik yükle'}<input type="file" id="ttMusic" accept=".mp3,.m4a,.aac,.wav,audio/*" hidden></label>${SETTINGS.hasMusic ? '<button type="button" class="btn ghost sm" id="ttMusicOff">Kaldır</button>' : ''}</div><p class="muted small">Yalnızca kullanım hakkınız olan (telifsiz veya satın alınmış) bir müzik yükleyin.</p>`;
   html += `<details class="adv"><summary>Alan adı doğrulama ${t.verify ? '· <span class="ok">kaydedildi</span>' : ''}</summary><div class="inner">
     <p class="muted small">TikTok'un "URL prefix" doğrulamasında verdiği dosyanın adını ve içeriğini girin; dosya bu sitenin kökünde yayınlanır.</p>
     <label class="field">Dosya adı<input id="ttVName" placeholder="tiktokXXXX.txt" value="${esc(t.verify || '')}"></label>
@@ -605,11 +606,17 @@ $('#ttBox').addEventListener('change', async (e) => {
   if (e.target.id === 'ttPriv') body.privacy = e.target.value;
   if (e.target.id === 'ttComments') body.disableComment = !e.target.checked;
   if (e.target.id === 'ttMusic') body.autoMusic = e.target.checked;
+  if (e.target.id === 'ttMusic' && e.target.files[0]) {
+    const fd = new FormData(); fd.append('file', e.target.files[0]);
+    try { await api('/api/muzik', { method: 'POST', body: fd }); toast('Müzik yüklendi'); SETTINGS.hasMusic = true; loadTikTok(); } catch (err) { toast(err.message, true); }
+    return;
+  }
   if (Object.keys(body).length) { await api('/api/tiktok', { method: 'PUT', json: body }); toast('TikTok ayarı kaydedildi'); TT = { ...TT, ...body }; }
 });
 $('#ttBox').addEventListener('click', async (e) => {
   const c = e.target.closest('[data-copy]'); if (c) { navigator.clipboard.writeText(c.dataset.copy).then(() => toast('Kopyalandı')); return; }
   if (e.target.closest('#ttOff') && await confirmBox('TikTok bağlantısı kaldırılsın mı?', 'TikTok seçili gönderiler yeniden bağlanana kadar paylaşılamaz.', 'Kaldır')) { await api('/api/tiktok', { method: 'DELETE' }); toast('Bağlantı kaldırıldı'); loadTikTok(); }
+  if (e.target.closest('#ttMusicOff')) { await api('/api/muzik', { method: 'DELETE' }); SETTINGS.hasMusic = false; toast('Müzik kaldırıldı'); loadTikTok(); return; }
   const fb = e.target.closest('#ttFmt [data-fmt]');
   if (fb) { SETTINGS = { ...SETTINGS, ...(await api('/api/ayarlar', { method: 'PUT', json: { tiktokFormat: fb.dataset.fmt } })) }; toast('TikTok biçimi kaydedildi'); loadTikTok(); return; }
   if (e.target.closest('#ttVSave')) {
