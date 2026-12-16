@@ -35,6 +35,9 @@ app.get(['/kosullar', '/terms'], (req, res) => res.sendFile(path.join(__dirname,
 const TT_VERIFY = path.join(cfg.DATA_DIR, 'tiktok-dogrulama.json');
 app.get(/^\/(tiktok[\w-]*\.txt)$/, (req, res, next) => {
   try { const v = JSON.parse(fs.readFileSync(TT_VERIFY, 'utf8')); if (v.name === req.params[0]) return res.type('text/plain').send(v.content); } catch {}
+  // Depodaki doğrulama dosyaları (gizli değildir)
+  const f = path.join(__dirname, '..', 'dogrulama', req.params[0]);
+  if (fs.existsSync(f)) return res.type('text/plain').send(fs.readFileSync(f, 'utf8'));
   next();
 });
 // Instagram görseli buradan çeker: herkese açık, dosya adları rastgele
