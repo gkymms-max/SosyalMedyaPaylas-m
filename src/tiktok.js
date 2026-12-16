@@ -4,8 +4,10 @@ const fs = require('fs');
 const path = require('path');
 const { DATA_DIR, PUBLIC_URL } = require('./config');
 
-const KEY = () => process.env.TIKTOK_CLIENT_KEY || '';
-const SECRET = () => process.env.TIKTOK_CLIENT_SECRET || '';
+// Yapıştırırken gelen boşluk/tırnak/satır sonu temizlenir
+const clean = (v) => String(v || '').trim().replace(/^["']|["']$/g, '').trim();
+const KEY = () => clean(process.env.TIKTOK_CLIENT_KEY);
+const SECRET = () => clean(process.env.TIKTOK_CLIENT_SECRET);
 const STORE = path.join(DATA_DIR, 'tiktok-baglanti.json');
 const API = 'https://open.tiktokapis.com';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -140,4 +142,7 @@ async function postVideo(file, caption, base = PUBLIC_URL) {
   return id;
 }
 
-module.exports = { postVideo, appReady, saved, update, clearConnection, loginUrl, connectFromCode, creatorInfo, postPhotos };
+// Herkese açık durum (client key zaten OAuth adresinde görünür; secret gösterilmez)
+const status = () => ({ clientKey: KEY(), clientKeyLength: KEY().length, sandbox: KEY().startsWith('sb'), secretSet: !!SECRET(), secretLength: SECRET().length });
+
+module.exports = { status, postVideo, appReady, saved, update, clearConnection, loginUrl, connectFromCode, creatorInfo, postPhotos };

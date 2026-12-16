@@ -28,6 +28,7 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/health', (req, res) => res.send('ok'));
+app.get('/tiktok/durum', (req, res) => res.json({ ...require('./tiktok').status(), redirectUri: (cfg.PUBLIC_URL || `https://${req.headers.host}`) + '/tiktok/geri' }));
 // Herkese açık yasal sayfalar (TikTok/Meta uygulama incelemesi için gerekli)
 app.get(['/gizlilik', '/privacy'], (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'gizlilik.html')));
 app.get(['/kosullar', '/terms'], (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'kosullar.html')));
