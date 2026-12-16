@@ -311,12 +311,25 @@ async function renderTikTokVideo(cityName, opts = {}) {
   const music = opts.music === false ? null : findMusic();
   const args = ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${HGT}`, '-r', String(FPS), '-i', '-'];
   if (music) args.push('-stream_loop', '-1', '-i', music);
-  args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart');
+  args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-threads', '2', '-x264-params', 'rc-lookahead=10', '-pix_fmt', 'yuv420p', '-movflags', '+faststart');
   if (music) args.push('-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '160k', '-af', `afade=t=in:d=0.3,afade=t=out:st=${(total - 1.2).toFixed(2)}:d=1.2`, '-t', total.toFixed(2), '-shortest');
   args.push(out);
   const ff = spawn(FFMPEG, args);
-  let err = ''; ff.stderr.on('data', (x) => { err += x; });
-  const done = new Promise((res, rej) => { ff.on('close', (code) => (code === 0 ? res() : rej(new Error('Video oluşturulamadı: ' + err.slice(0, 300))))); ff.on('error', rej); });
+  let err = ''; let exited = false;
+  ff.stderr.on('data', (x) => { err += x; });
+  ff.stdin.on('error', () => {}); // ffmpeg erken kapanırsa sunucu çökmesin
+  const done = new Promise((res, rej) => {
+    ff.on('close', (code, sig) => {
+      exited = true;
+      if (code === 0) return res();
+      const msg = `ffmpeg kod=${code} sinyal=${sig || '-'} ${err.trim().slice(-400)}`;
+      console.error('[tiktok-video]', msg);
+      rej(new Error('Video oluşturulamadı: ' + msg));
+    });
+    ff.on('error', (e) => { exited = true; console.error('[tiktok-video]', e); rej(e); });
+  });
+  done.catch(() => {});
+  const closed = new Promise((r) => ff.once('close', r));
 
   const c = createCanvas(W, HGT), ctx = c.getContext('2d');
   const ca = createCanvas(W, HGT), cb = createCanvas(W, HGT), tmp = createCanvas(W, HGT);
@@ -329,9 +342,10 @@ async function renderTikTokVideo(cityName, opts = {}) {
       transition(ctx, s1.tr || 'flash', ca, cb, (T - s2.a) / TR, tmp);
     } else if (act.length) act[0].f(ctx, T - act[0].a, act[0].d);
     const buf = Buffer.from(ctx.getImageData(0, 0, W, HGT).data.buffer);
-    if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r));
+    if (exited) break;
+    if (!ff.stdin.write(buf)) await Promise.race([new Promise((r) => ff.stdin.once('drain', r)), closed]);
   }
-  ff.stdin.end();
+  if (!exited) ff.stdin.end();
   await done;
   return file;
 }
