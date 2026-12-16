@@ -113,4 +113,31 @@ async function postPhotos(images, caption, base = PUBLIC_URL) {
   return id; // hâlâ işleniyorsa TikTok tamamlar
 }
 
-module.exports = { appReady, saved, update, clearConnection, loginUrl, connectFromCode, creatorInfo, postPhotos };
+// Video gönderisi (tek dosya, 1080x1920 mp4)
+async function postVideo(file, caption, base = PUBLIC_URL) {
+  const c = saved();
+  if (!c) throw new Error('TikTok hesabı bağlı değil');
+  if (!base) throw new Error('PUBLIC_URL tanımlı değil');
+  const info = await creatorInfo();
+  let privacy = c.privacy || 'SELF_ONLY';
+  if (info.privacyOptions.length && !info.privacyOptions.includes(privacy)) privacy = info.privacyOptions.includes('SELF_ONLY') ? 'SELF_ONLY' : info.privacyOptions[0];
+  const d = await api('/v2/post/publish/video/init/', {
+    post_info: {
+      title: caption.slice(0, 2200), privacy_level: privacy,
+      disable_comment: !!c.disableComment || info.commentDisabled, disable_duet: true, disable_stitch: true,
+      video_cover_timestamp_ms: 3000, brand_content_toggle: false, brand_organic_toggle: false,
+    },
+    source_info: { source: 'PULL_FROM_URL', video_url: `${base}/cikti/${encodeURIComponent(file)}` },
+  });
+  const id = d.publish_id;
+  for (let i = 0; i < 36; i++) {
+    await sleep(5000);
+    const s = await api('/v2/post/publish/status/fetch/', { publish_id: id }).catch(() => null);
+    if (!s) continue;
+    if (s.status === 'PUBLISH_COMPLETE') return id;
+    if (s.status === 'FAILED') throw new Error('TikTok paylaşımı başarısız: ' + (s.fail_reason || 'bilinmiyor'));
+  }
+  return id;
+}
+
+module.exports = { postVideo, appReady, saved, update, clearConnection, loginUrl, connectFromCode, creatorInfo, postPhotos };

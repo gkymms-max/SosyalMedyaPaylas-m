@@ -278,14 +278,14 @@ function openDrawer({ city = '', date, edit } = {}) {
   if (d < new Date() && !EDIT) d.setTime(Date.now() + 3600000);
   if (EDIT) form.time.value = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   form.date.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  form.caption.value = ''; updateCount(); form.tiktok.checked = !!(TT && TT.connected); $('#ttNote').hidden = !(TT && TT.connected);
+  form.caption.value = ''; updateCount(); form.tiktok.checked = !!(TT && TT.connected); $('#ttNote').hidden = !(TT && TT.connected); $('#ttPv').hidden = !(TT && TT.connected);
   $('#pv').innerHTML = `<div class="pv-empty">${icon('image')}Şehir seçince tasarım burada görünür</div>`; $('#pvStrip').innerHTML = '';
   const quick = [['Yarın 10:00', 1, '10:00'], ['Yarın 19:00', 1, '19:00'], ['3 gün sonra', 3, '10:00'], ['Haftaya', 7, '10:00']];
   $('#quickDates').innerHTML = quick.map(([l, n, t]) => `<button type="button" data-q="${n}|${t}">${l}</button>`).join('');
   document.body.classList.add('drawer-open'); $('#drawer').setAttribute('aria-hidden', 'false');
   if (EDIT) {
     form.city.value = EDIT.city; form.caption.value = EDIT.caption; updateCount();
-    const pl = EDIT.platforms.split(','); form.facebook.checked = pl.includes('facebook'); form.instagram.checked = pl.includes('instagram'); form.tiktok.checked = pl.includes('tiktok');
+    const pl = EDIT.platforms.split(','); form.facebook.checked = pl.includes('facebook'); form.instagram.checked = pl.includes('instagram'); form.tiktok.checked = pl.includes('tiktok'); $('#ttNote').hidden = $('#ttPv').hidden = !form.tiktok.checked;
     showPv(filesOf(EDIT));
   } else if (city) { form.city.value = city; form.city.dispatchEvent(new Event('change')); } else setTimeout(() => form.city.focus(), 300);
 }
@@ -576,13 +576,13 @@ async function loadTikTok() {
   try { TT = await api('/api/tiktok'); } catch { return; }
   const t = TT; const box = $('#ttBox'); if (!box) return;
   const cb = t.redirectUri;
-  let html = `<div class="acc"><div class="logo tt">${icon('tiktok')}</div><div><b>TikTok</b><small>${t.connected ? esc((t.creator && t.creator.nickname) || t.displayName || 'Bağlı hesap') : 'Dikey (9:16) fotoğraf gönderisi olarak paylaşılır'}</small></div><span class="badge ${t.connected ? 'b-ready' : 'b-warn'}">${t.connected ? 'Bağlı' : 'Bağlı değil'}</span></div>`;
+  let html = `<div class="acc"><div class="logo tt">${icon('tiktok')}</div><div><b>TikTok</b><small>${t.connected ? esc((t.creator && t.creator.nickname) || t.displayName || 'Bağlı hesap') : 'Özay Plise TikTok hesabını bağlayın'}</small></div><span class="badge ${t.connected ? 'b-ready' : 'b-warn'}">${t.connected ? 'Bağlı' : 'Bağlı değil'}</span></div>`;
   if (t.connected) {
     const opts = (t.creator && t.creator.privacyOptions.length ? t.creator.privacyOptions : ['SELF_ONLY']);
     html += `<div class="tt-opts">
       <label class="field">Kimler görsün<select id="ttPriv">${opts.map((o) => `<option value="${o}" ${o === t.privacy ? 'selected' : ''}>${TT_PRIV[o] || o}</option>`).join('')}</select></label>
       <label class="check"><input type="checkbox" id="ttComments" ${t.disableComment ? '' : 'checked'} ${t.creator && t.creator.commentDisabled ? 'disabled' : ''}> Yorumlara izin ver</label>
-      <label class="check"><input type="checkbox" id="ttMusic" ${t.autoMusic ? 'checked' : ''}> Otomatik müzik ekle</label>
+      <label class="check"><input type="checkbox" id="ttMusic" ${t.autoMusic ? 'checked' : ''}> Otomatik müzik ekle (fotoğraf gönderisinde)</label>
       ${opts.length === 1 && opts[0] === 'SELF_ONLY' ? '<p class="muted small">TikTok uygulamayı onaylayana kadar gönderiler yalnızca "Sadece ben" olarak paylaşılır.</p>' : ''}
       ${t.creatorError ? `<p class="muted small">${esc(t.creatorError)}</p>` : ''}
       <div class="fb-connect"><a class="btn tt-btn" href="/tiktok/baglan">${icon('tiktok')}Yeniden bağlan</a><button type="button" class="btn ghost sm" id="ttOff">Bağlantıyı kaldır</button></div></div>`;
@@ -591,6 +591,8 @@ async function loadTikTok() {
   } else {
     html += `<div class="note"><b>Bir kerelik kurulum gerekli</b><p>TikTok geliştirici uygulamasının <code>Client key</code> ve <code>Client secret</code> değerleri Railway'e <code>TIKTOK_CLIENT_KEY</code> ve <code>TIKTOK_CLIENT_SECRET</code> olarak eklenmeli.</p><p>TikTok uygulamasına yazılacak yönlendirme adresi:</p><div class="copy"><code>${esc(cb)}</code><button type="button" class="btn ghost sm" data-copy="${esc(cb)}">Kopyala</button></div></div>`;
   }
+  const fmt = SETTINGS.tiktokFormat || 'video';
+  html += `<div class="seg tt-fmt" id="ttFmt" style="margin-top:12px"><button type="button" data-fmt="video" class="${fmt === 'video' ? 'on' : ''}">Hareketli video</button><button type="button" data-fmt="foto" class="${fmt === 'foto' ? 'on' : ''}">Fotoğraf gönderisi</button></div>`;
   html += `<details class="adv"><summary>Alan adı doğrulama ${t.verify ? '· <span class="ok">kaydedildi</span>' : ''}</summary><div class="inner">
     <p class="muted small">TikTok'un "URL prefix" doğrulamasında verdiği dosyanın adını ve içeriğini girin; dosya bu sitenin kökünde yayınlanır.</p>
     <label class="field">Dosya adı<input id="ttVName" placeholder="tiktokXXXX.txt" value="${esc(t.verify || '')}"></label>
@@ -608,6 +610,8 @@ $('#ttBox').addEventListener('change', async (e) => {
 $('#ttBox').addEventListener('click', async (e) => {
   const c = e.target.closest('[data-copy]'); if (c) { navigator.clipboard.writeText(c.dataset.copy).then(() => toast('Kopyalandı')); return; }
   if (e.target.closest('#ttOff') && await confirmBox('TikTok bağlantısı kaldırılsın mı?', 'TikTok seçili gönderiler yeniden bağlanana kadar paylaşılamaz.', 'Kaldır')) { await api('/api/tiktok', { method: 'DELETE' }); toast('Bağlantı kaldırıldı'); loadTikTok(); }
+  const fb = e.target.closest('#ttFmt [data-fmt]');
+  if (fb) { SETTINGS = { ...SETTINGS, ...(await api('/api/ayarlar', { method: 'PUT', json: { tiktokFormat: fb.dataset.fmt } })) }; toast('TikTok biçimi kaydedildi'); loadTikTok(); return; }
   if (e.target.closest('#ttVSave')) {
     try { const r = await api('/api/tiktok/dogrulama', { method: 'POST', json: { name: $('#ttVName').value, content: $('#ttVContent').value } }); toast('Doğrulama dosyası yayında: ' + r.url); loadTikTok(); } catch (err) { toast(err.message, true); }
   }
@@ -622,3 +626,15 @@ $('#ttBox').addEventListener('click', async (e) => {
     else toast(q.get('m') || 'TikTok bağlanamadı', true);
   }, 500);
 })();
+
+// TikTok önizleme (çekmecede TikTok seçiliyken)
+$('#ttPv').onclick = () => {
+  const city = form.city.value; if (!city) return toast('Önce şehir seçin', true);
+  busy($('#ttPv'), async () => {
+    const r = await api('/api/tiktok/onizleme/' + enc(city), { method: 'POST' });
+    if (r.video) { const d = $('#vidModal'); $('#vidModal video').src = '/cikti/' + enc(r.video); d.showModal(); $('#vidModal video').play().catch(() => {}); }
+    else showImage(r.files.map((f) => '/cikti/' + enc(f)));
+  });
+};
+$('#vidModal').addEventListener('close', () => { const v = $('#vidModal video'); v.pause(); v.removeAttribute('src'); v.load(); });
+form.tiktok.addEventListener('change', () => { $('#ttNote').hidden = !form.tiktok.checked; $('#ttPv').hidden = !form.tiktok.checked; });

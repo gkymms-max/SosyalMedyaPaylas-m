@@ -275,4 +275,168 @@ async function renderTikTok(cityName) {
   return [main, ...extras];
 }
 
-module.exports = { renderCity, renderPost, renderWhatsApp, renderTikTok };
+// ---- TikTok video (tek sayfa, hareketli, 1080x1920, 30 fps) ----
+// Ana tasarım parça parça belirir, ardından sevkiyat fotoğrafları yavaş yakınlaşmayla geçer, sonda ana tasarım.
+const { spawn } = require('child_process');
+const FFMPEG = (() => { try { return require('ffmpeg-static') || 'ffmpeg'; } catch { return 'ffmpeg'; } })();
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const easeOut = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const easeBack = (x) => { x = clamp(x); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const seg = (t, a, b) => (t - a) / (b - a);
+function drawZoom(ctx, img, scale, ox = 0, oy = 0) {
+  const w = TW * scale, h = TH * scale;
+  drawCover(ctx, img, (TW - w) / 2 + ox, (TH - h) / 2 + oy, w, h);
+}
+// TikTok'a özel tasarım (Facebook/Instagram tasarımından bağımsız):
+// 1) Şehir manzarası + "YENİ SEVKİYAT" etiketi, büyük şehir adı, yolda giden kamyon
+// 2) Sevkiyat fotoğrafları tam ekran, hikâye çubuğu ve sayaçla kayarak geçer
+// 3) Kapanış kartı: logo + "Hayırlı olsun ŞEHİR"
+const MONT = 'Mont, MontExt';
+const DARK = '#141414';
+function pill(ctx, text, x, y, size, bg, fg, k = 1) {
+  ctx.save(); ctx.font = `${size}px ${MONT}`;
+  const w = ctx.measureText(text).width + size * 1.1, h = size * 1.75;
+  ctx.translate(x, y); ctx.scale(k, k);
+  ctx.fillStyle = bg; roundRect(ctx, 0, -h / 2, w, h, h / 2); ctx.fill();
+  ctx.fillStyle = fg; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(text, size * 0.55, size * 0.04);
+  ctx.restore(); return w;
+}
+function truck(ctx, x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 12;
+  ctx.fillStyle = YELLOW; roundRect(ctx, -110, -70, 120, 70, 8); ctx.fill();
+  ctx.fillStyle = '#fff'; roundRect(ctx, 14, -52, 52, 52, 10); ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.fillStyle = '#9fd3f5'; roundRect(ctx, 34, -46, 26, 20, 4); ctx.fill();
+  ctx.fillStyle = DARK; ctx.font = `26px ${MONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('ÖZAY', -50, -35);
+  for (const wx of [-80, -20, 44]) { ctx.fillStyle = DARK; ctx.beginPath(); ctx.arc(wx, 4, 15, 0, 7); ctx.fill(); ctx.fillStyle = '#bbb'; ctx.beginPath(); ctx.arc(wx, 4, 6, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function bottomShade(ctx, from = 0.45, a = 0.75) {
+  const g = ctx.createLinearGradient(0, TH * from, 0, TH);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${a})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, TW, TH);
+  const t = ctx.createLinearGradient(0, 0, 0, 360); t.addColorStop(0, 'rgba(0,0,0,.45)'); t.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = t; ctx.fillRect(0, 0, TW, 360);
+}
+function introScene(ctx, A, t) {
+  drawZoom(ctx, A.bg, 1.2 - 0.15 * easeOut(t / 3.4));
+  bottomShade(ctx, 0.35, 0.8);
+  ctx.save(); ctx.globalAlpha = easeOut(seg(t, 0, 0.5)); drawLogo(ctx, A.logo, TW / 2, 230, 300, 76, false); ctx.restore();
+  const p = seg(t, 0.15, 0.55);
+  if (p > 0) pill(ctx, 'YENİ SEVKİYAT', 90, 1010, 40, YELLOW, DARK, 0.5 + 0.5 * easeBack(p));
+  // Şehir adı harf harf yükselir
+  ctx.save(); ctx.font = `150px ${DISPLAY}`;
+  let size = 150; while (ctx.measureText(A.city).width > 820 && size > 70) { size -= 6; ctx.font = `${size}px ${DISPLAY}`; }
+  ctx.textBaseline = 'alphabetic'; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 20;
+  let x = 90;
+  [...A.city].forEach((ch, n) => {
+    const q = easeBack(seg(t, 0.45 + n * 0.05, 0.85 + n * 0.05));
+    const w = ctx.measureText(ch).width;
+    if (q > 0) { ctx.globalAlpha = clamp(q); ctx.fillStyle = '#fff'; ctx.fillText(ch, x, 1210 + 80 * (1 - q)); }
+    x += w;
+  });
+  ctx.restore();
+  // Rota çizgisi ve kamyon
+  const y = 1318, x0 = 90, x1 = 830, r = easeOut(seg(t, 1.1, 2.8));
+  ctx.save(); ctx.globalAlpha = easeOut(seg(t, 1.0, 1.3));
+  ctx.setLineDash([18, 16]); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+  ctx.setLineDash([]); ctx.strokeStyle = YELLOW; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + (x1 - x0) * r, y); ctx.stroke();
+  ctx.fillStyle = YELLOW; ctx.beginPath(); ctx.arc(x1, y, 14, 0, 7); ctx.fill();
+  ctx.restore();
+  if (t > 1.0) truck(ctx, x0 + 60 + (x1 - x0 - 60) * r, y - 14, 0.9);
+  const sub = seg(t, 1.7, 2.3);
+  if (sub > 0) {
+    ctx.save(); ctx.globalAlpha = clamp(sub); ctx.fillStyle = '#fff'; ctx.font = `50px ${MONT}`; ctx.textBaseline = 'alphabetic';
+    ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 12; ctx.fillText('Sevkiyatımız yola çıktı', 90, 1420 + 30 * (1 - easeOut(sub)));
+    ctx.restore();
+  }
+}
+function shotScene(ctx, A, img, t, dur, i, n) {
+  const k = t / dur;
+  drawZoom(ctx, img, i % 2 ? 1.14 - 0.1 * k : 1.04 + 0.1 * k, (i % 2 ? -1 : 1) * 30 * k, 0);
+  bottomShade(ctx, 0.6, 0.6);
+  // Hikâye çubuğu (TikTok üst menüsünün altında)
+  const bw = (TW - 180 - (n - 1) * 12) / n;
+  for (let s = 0; s < n; s++) {
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; roundRect(ctx, 90 + s * (bw + 12), 170, bw, 8, 4); ctx.fill();
+    const f = s < i ? 1 : s === i ? clamp(k) : 0;
+    if (f > 0) { ctx.fillStyle = '#fff'; roundRect(ctx, 90 + s * (bw + 12), 170, Math.max(8, bw * f), 8, 4); ctx.fill(); }
+  }
+  drawLogo(ctx, A.logo, TW / 2, 250, 240, 60, false);
+  const p = seg(t, 0.25, 0.6);
+  if (p > 0) {
+    ctx.save(); ctx.globalAlpha = clamp(p * 1.4);
+    const w = pill(ctx, A.city.toLocaleUpperCase('tr-TR'), 90 - 200 * (1 - easeOut(p)), 1450, 44, YELLOW, DARK);
+    pill(ctx, `${i + 1}/${n}`, 90 + w + 14 - 200 * (1 - easeOut(p)), 1450, 44, 'rgba(0,0,0,.55)', '#fff');
+    ctx.restore();
+  }
+}
+function endScene(ctx, A, t) {
+  ctx.fillStyle = '#5c1530'; ctx.fillRect(0, 0, TW, TH);
+  const g = ctx.createRadialGradient(TW / 2, 800, 50, TW / 2, 800, 1100);
+  g.addColorStop(0, '#b8325e'); g.addColorStop(1, '#3d0a1e'); ctx.fillStyle = g; ctx.fillRect(0, 0, TW, TH);
+  // Arkada akan ince çizgiler
+  ctx.save(); ctx.globalAlpha = 0.08; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+  for (let n = -10; n < 30; n++) { const o = ((n * 90 + t * 120) % 2700) - 900; ctx.beginPath(); ctx.moveTo(o, 0); ctx.lineTo(o + 900, TH); ctx.stroke(); }
+  ctx.restore();
+  const a = easeBack(seg(t, 0.0, 0.5));
+  if (a > 0) { ctx.save(); ctx.translate(TW / 2, 640); ctx.scale(a, a); drawLogo(ctx, A.logo, 0, 0, 420, 110, true); ctx.restore(); }
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  const b = seg(t, 0.35, 0.8);
+  if (b > 0) { ctx.globalAlpha = clamp(b); ctx.fillStyle = '#fff'; ctx.font = `96px ${DISPLAY}`; ctx.fillText('Hayırlı olsun', TW / 2, 960 + 40 * (1 - easeOut(b))); }
+  const c = seg(t, 0.6, 1.1);
+  if (c > 0) {
+    ctx.globalAlpha = clamp(c); ctx.fillStyle = YELLOW;
+    fitFont(ctx, A.city.toLocaleUpperCase('tr-TR'), DISPLAY, 140, 800);
+    const k = 0.7 + 0.3 * easeBack(c); ctx.translate(TW / 2, 1130); ctx.scale(k, k); ctx.fillText(A.city.toLocaleUpperCase('tr-TR'), 0, 0);
+  }
+  ctx.restore();
+  const d = seg(t, 1.0, 1.4);
+  if (d > 0) { ctx.save(); ctx.globalAlpha = clamp(d); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = `42px ${MONT}`; ctx.textAlign = 'center'; ctx.fillText('Değerli bayimize teşekkür ederiz', TW / 2, 1240); ctx.restore(); }
+}
+async function renderTikTokVideo(cityName, opts = {}) {
+  const city = cities.getCity(cityName);
+  if (!city.active) throw new Error(`${city.name} için manzara görseli yok`);
+  const dir = cities.cityDir(city.name);
+  const A = {
+    bg: await loadImage(path.join(dir, 'manzara', city.active)),
+    logo: await loadLogo(),
+    city: cities.titleTR(cities.baseName(city.name)),
+  };
+  const shots = await Promise.all(city.sevkiyat.slice(0, opts.maxShots || 5).map((f) => loadImage(path.join(dir, 'sevkiyat', f))));
+  const FPS = opts.fps || 30, INTRO = 3.4, SHOT = 2.3, FADE = 0.35, END = 2.6;
+  const scenes = [{ d: INTRO, f: (c, t) => introScene(c, A, t) }];
+  shots.forEach((img, i) => scenes.push({ d: SHOT, f: (c, t) => shotScene(c, A, img, t, SHOT, i, shots.length) }));
+  scenes.push({ d: END, f: (c, t) => endScene(c, A, t) });
+  let start = 0; for (const s of scenes) { s.a = start; start += s.d - FADE; }
+  const total = start + FADE;
+  const frames = Math.round(total * FPS);
+
+  const file = `${crypto.randomBytes(12).toString('hex')}.mp4`;
+  const out = path.join(RENDERS_DIR, file);
+  const ff = spawn(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${TW}x${TH}`, '-r', String(FPS), '-i', '-',
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]);
+  let err = ''; ff.stderr.on('data', (d) => { err += d; });
+  const done = new Promise((res, rej) => { ff.on('close', (code) => (code === 0 ? res() : rej(new Error('Video oluşturulamadı: ' + err.slice(0, 200))))); ff.on('error', rej); });
+  const c = createCanvas(TW, TH); const ctx = c.getContext('2d');
+  const off = createCanvas(TW, TH); const octx = off.getContext('2d');
+  for (let n = 0; n < frames; n++) {
+    const T = n / FPS;
+    const act = scenes.filter((s) => T >= s.a && T < s.a + s.d);
+    act[0].f(ctx, T - act[0].a);
+    if (act[1]) { // geçiş: sonraki sahne yumuşakça belirir
+      act[1].f(octx, T - act[1].a);
+      ctx.save(); ctx.globalAlpha = clamp((T - act[1].a) / FADE); ctx.drawImage(off, 0, 0); ctx.restore();
+    }
+    const buf = Buffer.from(ctx.getImageData(0, 0, TW, TH).data.buffer);
+    if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r));
+  }
+  ff.stdin.end();
+  await done;
+  return file;
+}
+
+module.exports = { renderCity, renderPost, renderWhatsApp, renderTikTok, renderTikTokVideo };

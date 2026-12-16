@@ -261,6 +261,7 @@ app.put('/api/ayarlar', wrap((req, res) => {
   const patch = {};
   if (typeof req.body.captionTemplate === 'string') patch.captionTemplate = req.body.captionTemplate;
   if (typeof req.body.addCredit === 'boolean') patch.addCredit = req.body.addCredit;
+  if (['video', 'foto'].includes(req.body.tiktokFormat)) patch.tiktokFormat = req.body.tiktokFormat;
   res.json(settings.set(patch));
 }));
 app.post('/api/logo', upload.single('file'), wrap((req, res) => {
@@ -306,6 +307,12 @@ app.put('/api/tiktok', wrap((req, res) => {
   if (typeof req.body.disableComment === 'boolean') patch.disableComment = req.body.disableComment;
   if (typeof req.body.autoMusic === 'boolean') patch.autoMusic = req.body.autoMusic;
   res.json({ ok: !!tiktok.update(patch) });
+}));
+// TikTok önizleme: video (varsayılan) ya da dikey fotoğraflar
+app.post('/api/tiktok/onizleme/:name', wrap(async (req, res) => {
+  const { renderTikTokVideo, renderTikTok } = require('./render');
+  if ((settings.get().tiktokFormat || 'video') === 'video') return res.json({ video: await renderTikTokVideo(req.params.name) });
+  res.json({ files: await renderTikTok(req.params.name) });
 }));
 app.delete('/api/tiktok', wrap((req, res) => { tiktok.clearConnection(); res.json({ ok: true }); }));
 app.post('/api/tiktok/dogrulama', wrap((req, res) => {

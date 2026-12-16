@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#9C234A">
 <title>LinaPost · Sosyal Medya Paylaşım</title>
-<link rel="icon" href="icon.svg?v=17" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=18" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <div class="app">
   <!-- Yan menü -->
   <aside class="sidebar" id="sidebar">
-    <a class="brand" href="#genel"><img src="icon.svg?v=17" alt=""><span class="wordmark">Lina<b>Post</b></span></a>
+    <a class="brand" href="#genel"><img src="icon.svg?v=18" alt=""><span class="wordmark">Lina<b>Post</b></span></a>
     <div class="nav-label">Menü</div>
     <nav id="nav">
       <a data-tab="genel"><i data-icon="grid"></i>Genel bakış</a>
@@ -98,7 +98,7 @@
             <div id="accounts"></div>
           </div>
           <div class="card">
-            <div class="card-head"><div><h2>TikTok</h2><p>Dikey fotoğraf gönderisi (1080×1920)</p></div></div>
+            <div class="card-head"><div><h2>TikTok</h2><p>Hareketli video veya dikey fotoğraf (1080×1920)</p></div></div>
             <div id="ttBox"><p class="muted">Yükleniyor…</p></div>
           </div>
           <div class="card span-2">
@@ -110,7 +110,7 @@
                 <label class="switch"><input type="checkbox" id="credit"><span></span>Fotoğrafçıya teşekkür satırını ekle</label>
                 <button class="btn primary" id="saveTpl">Kaydet</button>
               </div>
-              <div class="phone"><div class="phone-head"><img src="icon.svg?v=17" alt=""><b>ozayplise</b></div><div class="phone-img"></div><div class="phone-cap" id="tplPreview"></div></div>
+              <div class="phone"><div class="phone-head"><img src="icon.svg?v=18" alt=""><b>ozayplise</b></div><div class="phone-img"></div><div class="phone-cap" id="tplPreview"></div></div>
             </div>
           </div>
           <div class="card span-2">
@@ -145,6 +145,7 @@
           <label class="plat"><input type="checkbox" name="instagram" checked><span><i data-icon="instagram"></i>Instagram</span></label>
           <label class="plat"><input type="checkbox" name="tiktok"><span><i data-icon="tiktok"></i>TikTok</span></label>
         </div>
+        <button type="button" class="btn ghost sm" id="ttPv" hidden style="margin-top:8px"><i data-icon="tiktok"></i>TikTok önizlemesi</button>
         <small class="muted" id="ttNote" hidden>TikTok'ta paylaşarak TikTok'un <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Müzik Kullanım Onayı</a>'nı kabul etmiş olursunuz.</small>
       </div>
     </div>
@@ -156,6 +157,7 @@
 <dialog id="imgModal" class="img-modal"><button class="icon-btn close" data-close-dialog><i data-icon="x"></i></button><button class="icon-btn im-nav prev" data-step="-1" aria-label="Önceki">‹</button><img alt=""><button class="icon-btn im-nav next" data-step="1" aria-label="Sonraki">›</button><div class="im-count"></div></dialog>
 <dialog id="confirmModal" class="confirm"><h3></h3><p></p><div class="actions"><button class="btn ghost" value="no">Vazgeç</button><button class="btn danger-solid" value="yes">Onayla</button></div></dialog>
 <dialog id="cityModal" class="confirm"><form method="dialog" id="cityForm"><h3>Yeni şehir</h3><p>Şehir veya ülke adını yazın; manzara görseli otomatik bulunur.</p><input name="name" placeholder="ör. İzmir" required autocomplete="off"><div class="actions"><button type="button" class="btn ghost" data-close-dialog>Vazgeç</button><button class="btn primary">Ekle ve görsel bul</button></div></form></dialog>
+<dialog id="vidModal" class="vid-modal"><button class="icon-btn close" data-close-dialog><i data-icon="x"></i></button><video controls playsinline loop></video></dialog>
 <dialog id="waModal" class="gallery wa"><header><div><h3>WhatsApp kanalında paylaş</h3><p>Görselleri tutup WhatsApp Web'e veya masaüstüne sürükleyin. Telefonda "Paylaş" ile doğrudan WhatsApp'a gönderin.</p></div><div class="gal-h"><button class="icon-btn" data-close-dialog><i data-icon="x"></i></button></div></header>
 <div class="wa-bar"><div class="seg" id="waFmt"><button type="button" data-fmt="kare">Kanal · Kare 1:1</button><button type="button" data-fmt="dikey">Durum · Dikey 9:16</button></div><div class="wa-acts"><button class="btn ghost sm" id="waAll"><i data-icon="download"></i>Tümünü indir</button><button class="btn primary sm" id="waShare" hidden><i data-icon="share"></i>Paylaş</button></div></div>
 <div class="wa-grid kare" id="waGrid"></div>
@@ -163,6 +165,6 @@
 <dialog id="galModal" class="gallery"><header><div><h3>Manzara galerisi</h3><p id="galSub">Görseller aranıyor…</p></div><div class="gal-h"><button class="btn ghost sm" id="galReload"><i data-icon="refresh"></i>Yeniden ara</button><button class="icon-btn" data-close-dialog><i data-icon="x"></i></button></div></header><div class="gal-filter seg" id="galSrc"></div><div class="gal-grid" id="galGrid"></div></dialog>
 <dialog id="pageModal" class="confirm"><h3>Hangi sayfa?</h3><p>Paylaşımların yapılacağı Facebook sayfasını seçin. Sayfaya bağlı Instagram hesabı da otomatik bağlanır.</p><div id="pageList" class="page-list"></div><div class="actions"><button type="button" class="btn ghost" data-close-dialog>Vazgeç</button></div></dialog>
 <div id="toasts"></div>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
