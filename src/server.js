@@ -28,6 +28,15 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/health', (req, res) => res.send('ok'));
+// Herkese açık yasal sayfalar (TikTok/Meta uygulama incelemesi için gerekli)
+app.get(['/gizlilik', '/privacy'], (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'gizlilik.html')));
+app.get(['/kosullar', '/terms'], (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'kosullar.html')));
+// TikTok alan adı doğrulama dosyası (Ayarlar'dan kaydedilir)
+const TT_VERIFY = path.join(cfg.DATA_DIR, 'tiktok-dogrulama.json');
+app.get(/^\/(tiktok[\w-]*\.txt)$/, (req, res, next) => {
+  try { const v = JSON.parse(fs.readFileSync(TT_VERIFY, 'utf8')); if (v.name === req.params[0]) return res.type('text/plain').send(v.content); } catch {}
+  next();
+});
 // Instagram görseli buradan çeker: herkese açık, dosya adları rastgele
 app.use('/cikti', express.static(cfg.RENDERS_DIR, { index: false, maxAge: '7d', immutable: true }));
 
@@ -176,7 +185,7 @@ app.post('/api/gonderiler', wrap(async (req, res) => {
   const city = cities.getCity(req.body.city);
   const when = new Date(req.body.scheduled_at);
   if (isNaN(when)) throw new Error('Tarih geçersiz');
-  const platforms = (req.body.platforms || ['facebook', 'instagram']).filter((p) => ['facebook', 'instagram'].includes(p));
+  const platforms = (req.body.platforms || ['facebook', 'instagram']).filter((p) => ['facebook', 'instagram', 'tiktok'].includes(p));
   if (!platforms.length) throw new Error('En az bir platform seçin');
   if (city.sevkiyat.length < 1) throw new Error(`${city.name}/sevkiyat klasörüne fotoğraf ekleyin`);
   const files = await renderPost(city.name);
@@ -206,7 +215,7 @@ app.patch('/api/gonderiler/:id', wrap(async (req, res) => {
     db.prepare('UPDATE posts SET city=?, image_file=?, extra_files=? WHERE id=?').run(city.name, files[0], files.slice(1).join(',') || null, p.id);
   }
   if (Array.isArray(req.body.platforms)) {
-    const platforms = req.body.platforms.filter((x) => ['facebook', 'instagram'].includes(x));
+    const platforms = req.body.platforms.filter((x) => ['facebook', 'instagram', 'tiktok'].includes(x));
     if (!platforms.length) throw new Error('En az bir platform seçin');
     db.prepare('UPDATE posts SET platforms=? WHERE id=?').run(platforms.join(','), p.id);
   }
@@ -263,6 +272,46 @@ app.get('/logo', wrap((req, res) => {
   if (!f) return res.status(404).end();
   res.sendFile(f);
 }));
+// ---- TikTok ile bağlan ----
+const tiktok = require('./tiktok');
+const ttRedirect = (req) => (cfg.PUBLIC_URL || `https://${req.headers.host}`) + '/tiktok/geri';
+app.get('/tiktok/baglan', (req, res) => {
+  if (!tiktok.appReady()) return res.redirect('/?tiktok=uygulama#ayarlar');
+  const st = crypto.randomBytes(16).toString('hex'); oauthStates.set('tt:' + st, Date.now());
+  res.redirect(tiktok.loginUrl(ttRedirect(req), st));
+});
+app.get('/tiktok/geri', async (req, res) => {
+  const st = 'tt:' + String(req.query.state || ''); const t = oauthStates.get(st); oauthStates.delete(st);
+  if (!t || Date.now() - t > 15 * 60 * 1000) return res.redirect('/?tiktok=hata&m=' + encodeURIComponent('Oturum süresi doldu, tekrar deneyin') + '#ayarlar');
+  if (!req.query.code) return res.redirect('/?tiktok=iptal#ayarlar');
+  try { await tiktok.connectFromCode(String(req.query.code), ttRedirect(req)); res.redirect('/?tiktok=ok#ayarlar'); }
+  catch (e) { res.redirect('/?tiktok=hata&m=' + encodeURIComponent(e.message.slice(0, 200)) + '#ayarlar'); }
+});
+app.get('/api/tiktok', wrap(async (req, res) => {
+  const c = tiktok.saved();
+  const out = { appReady: tiktok.appReady(), connected: !!c, redirectUri: ttRedirect(req) };
+  if (c) {
+    Object.assign(out, { displayName: c.displayName, avatar: c.avatar, privacy: c.privacy || 'SELF_ONLY', disableComment: !!c.disableComment, autoMusic: c.autoMusic !== false });
+    try { out.creator = await tiktok.creatorInfo(); } catch (e) { out.creatorError = e.message; }
+  }
+  try { out.verify = JSON.parse(fs.readFileSync(TT_VERIFY, 'utf8')).name; } catch {}
+  res.json(out);
+}));
+app.put('/api/tiktok', wrap((req, res) => {
+  const patch = {};
+  if (['PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR', 'SELF_ONLY'].includes(req.body.privacy)) patch.privacy = req.body.privacy;
+  if (typeof req.body.disableComment === 'boolean') patch.disableComment = req.body.disableComment;
+  if (typeof req.body.autoMusic === 'boolean') patch.autoMusic = req.body.autoMusic;
+  res.json({ ok: !!tiktok.update(patch) });
+}));
+app.delete('/api/tiktok', wrap((req, res) => { tiktok.clearConnection(); res.json({ ok: true }); }));
+app.post('/api/tiktok/dogrulama', wrap((req, res) => {
+  const name = String(req.body.name || '').trim(); const content = String(req.body.content || '').trim();
+  if (!/^tiktok[\w-]*\.txt$/.test(name) || !content || content.length > 500) throw new Error('Dosya adı tiktok....txt olmalı ve içerik dolu olmalı');
+  fs.writeFileSync(TT_VERIFY, JSON.stringify({ name, content }));
+  res.json({ ok: true, url: (cfg.PUBLIC_URL || `https://${req.headers.host}`) + '/' + name });
+}));
+
 // ---- Facebook ile bağlan ----
 const oauthStates = new Map(); // state -> zaman
 let pendingPages = null; // birden çok sayfa varsa seçim beklenir (anahtarlar yalnızca sunucuda)

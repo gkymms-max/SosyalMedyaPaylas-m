@@ -1,7 +1,8 @@
 const db = require('./db');
 const cities = require('./cities');
 const settings = require('./settings');
-const { renderPost } = require('./render');
+const { renderPost, renderTikTok } = require('./render');
+const tiktok = require('./tiktok');
 const { postFacebook, postInstagram } = require('./meta');
 const { cityHeadline } = require('./turkish');
 const { englishName } = require('./english');
@@ -51,6 +52,14 @@ async function publish(postId) {
     if (platforms.includes('instagram') && !post.ig_media_id) {
       try { db.prepare('UPDATE posts SET ig_media_id=? WHERE id=?').run(await postInstagram(image, caption), post.id); }
       catch (e) { errors.push('Instagram: ' + e.message); }
+    }
+    if (platforms.includes('tiktok') && !post.tt_publish_id) {
+      try {
+        // TikTok dikey ister: paylaşım anında 1080x1920 sayfalar çizilir
+        const tt = await renderTikTok(post.city);
+        db.prepare('UPDATE posts SET tiktok_files=? WHERE id=?').run(tt.join(','), post.id);
+        db.prepare('UPDATE posts SET tt_publish_id=? WHERE id=?').run(await tiktok.postPhotos(tt, caption), post.id);
+      } catch (e) { errors.push('TikTok: ' + e.message); }
     }
   } catch (e) { errors.push(e.message); }
   db.prepare('UPDATE posts SET status=?, error=? WHERE id=?')

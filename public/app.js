@@ -29,6 +29,7 @@ const P = {
   upload: 'M5 20h14v-2H5zM12 3l-5 5h3v6h4V8h3z', bolt: 'M7 2v11h3v9l7-12h-4l4-8z',
   layers: 'M12 2L2 7l10 5 10-5zm-10 10l10 5 10-5-2-1-8 4-8-4zm0 5l10 5 10-5-2-1-8 4-8-4z',
   facebook: 'M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.3v7A10 10 0 0 0 22 12z',
+  tiktok: 'M16.6 2c.4 2.4 1.9 4 4.4 4.2v3.4a8 8 0 0 1-4.3-1.3v6.4A6.3 6.3 0 1 1 10.4 8.5v3.5a2.9 2.9 0 1 0 2.4 2.8V2z',
   instagram: 'M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zm5 3.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zm5.5-4a1 1 0 1 1 0 2 1 1 0 0 1 0-2z',
 };
 const icon = (n, cls = '') => `<i data-icon="${n}" class="${cls}"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd">${P[n] ? `<path d="${P[n]}"/>` : ''}</svg></i>`;
@@ -99,7 +100,7 @@ function relTime(iso) {
 }
 const STATUS = { planlandi: 'Planlı', paylasiliyor: 'Paylaşılıyor', paylasildi: 'Paylaşıldı', hata: 'Hata' };
 const badge = (s) => `<span class="badge b-${s}">${STATUS[s] || s}</span>`;
-const plats = (p) => `<span class="chip-plat">${p.includes('facebook') ? icon('facebook', 'fb') : ''}${p.includes('instagram') ? icon('instagram', 'ig') : ''}</span>`;
+const plats = (p) => `<span class="chip-plat">${p.includes('facebook') ? icon('facebook', 'fb') : ''}${p.includes('instagram') ? icon('instagram', 'ig') : ''}${p.includes('tiktok') ? icon('tiktok', 'tt') : ''}</span>`;
 const filesOf = (p) => [p.image_file, ...(p.extra_files ? p.extra_files.split(',') : [])].filter(Boolean);
 const fullOf = (p) => filesOf(p).map((f) => '/cikti/' + enc(f)).join('|');
 const thumbOf = (p, w = 240) => (p.image_file ? `/kucuk/${enc(p.image_file)}?w=${w}` : '');
@@ -277,14 +278,14 @@ function openDrawer({ city = '', date, edit } = {}) {
   if (d < new Date() && !EDIT) d.setTime(Date.now() + 3600000);
   if (EDIT) form.time.value = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   form.date.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  form.caption.value = ''; updateCount();
+  form.caption.value = ''; updateCount(); form.tiktok.checked = !!(TT && TT.connected); $('#ttNote').hidden = !(TT && TT.connected);
   $('#pv').innerHTML = `<div class="pv-empty">${icon('image')}Şehir seçince tasarım burada görünür</div>`; $('#pvStrip').innerHTML = '';
   const quick = [['Yarın 10:00', 1, '10:00'], ['Yarın 19:00', 1, '19:00'], ['3 gün sonra', 3, '10:00'], ['Haftaya', 7, '10:00']];
   $('#quickDates').innerHTML = quick.map(([l, n, t]) => `<button type="button" data-q="${n}|${t}">${l}</button>`).join('');
   document.body.classList.add('drawer-open'); $('#drawer').setAttribute('aria-hidden', 'false');
   if (EDIT) {
     form.city.value = EDIT.city; form.caption.value = EDIT.caption; updateCount();
-    const pl = EDIT.platforms.split(','); form.facebook.checked = pl.includes('facebook'); form.instagram.checked = pl.includes('instagram');
+    const pl = EDIT.platforms.split(','); form.facebook.checked = pl.includes('facebook'); form.instagram.checked = pl.includes('instagram'); form.tiktok.checked = pl.includes('tiktok');
     showPv(filesOf(EDIT));
   } else if (city) { form.city.value = city; form.city.dispatchEvent(new Event('change')); } else setTimeout(() => form.city.focus(), 300);
 }
@@ -314,7 +315,7 @@ form.city.addEventListener('change', async () => {
 });
 form.onsubmit = (e) => {
   e.preventDefault();
-  const platforms = ['facebook', 'instagram'].filter((p) => form[p].checked);
+  const platforms = ['facebook', 'instagram', 'tiktok'].filter((p) => form[p].checked);
   if (!platforms.length) return toast('En az bir platform seçin', true);
   busy($('#postSubmit'), async () => {
     const body = { city: form.city.value, scheduled_at: new Date(`${form.date.value}T${form.time.value}`).toISOString(), caption: form.caption.value, platforms };
@@ -479,7 +480,7 @@ function renderSettings() {
       : `<div class="note"><b>Bir kerelik kurulum gerekli</b><p>"Facebook ile bağlan" düğmesinin çalışması için Meta'da bir uygulama açılıp <code>META_APP_ID</code> ve <code>META_APP_SECRET</code> değerleri Railway'e eklenmeli.</p><p>Meta uygulamasında izin verilecek yönlendirme adresi:</p><div class="copy"><code>${esc(cb)}</code><button type="button" class="btn ghost sm" data-copy="${esc(cb)}">Kopyala</button></div></div>`}</div>`
     + '<div id="metaOut"></div>';
   if (document.activeElement !== $('#tpl')) $('#tpl').value = s.captionTemplate;
-  $('#credit').checked = s.addCredit; tplPreview();
+  $('#credit').checked = s.addCredit; tplPreview(); loadTikTok();
   const src = [['Pexels', s.sources.pexels, 'Profesyonel, modern fotoğraflar'], ['Unsplash', s.sources.unsplash, 'Yüksek çözünürlüklü manzaralar'], ['Pixabay', s.sources.pixabay, 'Geniş ücretsiz arşiv'], ['Wikimedia', true, 'Seçkin kaliteli görseller']];
   $('#sources').innerHTML = src.map(([n, ok, d]) => `<div class="src"><b>${n}</b><small>${d}</small><span class="badge ${ok ? 'b-ready' : 'b-warn'}">${ok ? 'Aktif' : 'Anahtar gerekli'}</span></div>`).join('');
 }
@@ -567,3 +568,57 @@ $('#waShare').onclick = async () => {
     await navigator.share({ files, text: $('#waCap').value });
   } catch (err) { if (err.name !== 'AbortError') toast('Paylaşılamadı: ' + err.message, true); }
 };
+
+// ---------- TikTok ----------
+let TT = null;
+const TT_PRIV = { PUBLIC_TO_EVERYONE: 'Herkes', MUTUAL_FOLLOW_FRIENDS: 'Arkadaşlar', FOLLOWER_OF_CREATOR: 'Takipçiler', SELF_ONLY: 'Sadece ben' };
+async function loadTikTok() {
+  try { TT = await api('/api/tiktok'); } catch { return; }
+  const t = TT; const box = $('#ttBox'); if (!box) return;
+  const cb = t.redirectUri;
+  let html = `<div class="acc"><div class="logo tt">${icon('tiktok')}</div><div><b>TikTok</b><small>${t.connected ? esc((t.creator && t.creator.nickname) || t.displayName || 'Bağlı hesap') : 'Dikey (9:16) fotoğraf gönderisi olarak paylaşılır'}</small></div><span class="badge ${t.connected ? 'b-ready' : 'b-warn'}">${t.connected ? 'Bağlı' : 'Bağlı değil'}</span></div>`;
+  if (t.connected) {
+    const opts = (t.creator && t.creator.privacyOptions.length ? t.creator.privacyOptions : ['SELF_ONLY']);
+    html += `<div class="tt-opts">
+      <label class="field">Kimler görsün<select id="ttPriv">${opts.map((o) => `<option value="${o}" ${o === t.privacy ? 'selected' : ''}>${TT_PRIV[o] || o}</option>`).join('')}</select></label>
+      <label class="check"><input type="checkbox" id="ttComments" ${t.disableComment ? '' : 'checked'} ${t.creator && t.creator.commentDisabled ? 'disabled' : ''}> Yorumlara izin ver</label>
+      <label class="check"><input type="checkbox" id="ttMusic" ${t.autoMusic ? 'checked' : ''}> Otomatik müzik ekle</label>
+      ${opts.length === 1 && opts[0] === 'SELF_ONLY' ? '<p class="muted small">TikTok uygulamayı onaylayana kadar gönderiler yalnızca "Sadece ben" olarak paylaşılır.</p>' : ''}
+      ${t.creatorError ? `<p class="muted small">${esc(t.creatorError)}</p>` : ''}
+      <div class="fb-connect"><a class="btn tt-btn" href="/tiktok/baglan">${icon('tiktok')}Yeniden bağlan</a><button type="button" class="btn ghost sm" id="ttOff">Bağlantıyı kaldır</button></div></div>`;
+  } else if (t.appReady) {
+    html += `<div class="fb-connect"><a class="btn tt-btn" href="/tiktok/baglan">${icon('tiktok')}TikTok ile bağlan</a></div>`;
+  } else {
+    html += `<div class="note"><b>Bir kerelik kurulum gerekli</b><p>TikTok geliştirici uygulamasının <code>Client key</code> ve <code>Client secret</code> değerleri Railway'e <code>TIKTOK_CLIENT_KEY</code> ve <code>TIKTOK_CLIENT_SECRET</code> olarak eklenmeli.</p><p>TikTok uygulamasına yazılacak yönlendirme adresi:</p><div class="copy"><code>${esc(cb)}</code><button type="button" class="btn ghost sm" data-copy="${esc(cb)}">Kopyala</button></div></div>`;
+  }
+  html += `<details class="adv"><summary>Alan adı doğrulama ${t.verify ? '· <span class="ok">kaydedildi</span>' : ''}</summary><div class="inner">
+    <p class="muted small">TikTok'un "URL prefix" doğrulamasında verdiği dosyanın adını ve içeriğini girin; dosya bu sitenin kökünde yayınlanır.</p>
+    <label class="field">Dosya adı<input id="ttVName" placeholder="tiktokXXXX.txt" value="${esc(t.verify || '')}"></label>
+    <label class="field">Dosya içeriği<input id="ttVContent" placeholder="tiktok-developers-site-verification=..."></label>
+    <button type="button" class="btn ghost sm" id="ttVSave">Kaydet</button></div></details>`;
+  box.innerHTML = html; paintIcons(box);
+}
+$('#ttBox').addEventListener('change', async (e) => {
+  const body = {};
+  if (e.target.id === 'ttPriv') body.privacy = e.target.value;
+  if (e.target.id === 'ttComments') body.disableComment = !e.target.checked;
+  if (e.target.id === 'ttMusic') body.autoMusic = e.target.checked;
+  if (Object.keys(body).length) { await api('/api/tiktok', { method: 'PUT', json: body }); toast('TikTok ayarı kaydedildi'); TT = { ...TT, ...body }; }
+});
+$('#ttBox').addEventListener('click', async (e) => {
+  const c = e.target.closest('[data-copy]'); if (c) { navigator.clipboard.writeText(c.dataset.copy).then(() => toast('Kopyalandı')); return; }
+  if (e.target.closest('#ttOff') && await confirmBox('TikTok bağlantısı kaldırılsın mı?', 'TikTok seçili gönderiler yeniden bağlanana kadar paylaşılamaz.', 'Kaldır')) { await api('/api/tiktok', { method: 'DELETE' }); toast('Bağlantı kaldırıldı'); loadTikTok(); }
+  if (e.target.closest('#ttVSave')) {
+    try { const r = await api('/api/tiktok/dogrulama', { method: 'POST', json: { name: $('#ttVName').value, content: $('#ttVContent').value } }); toast('Doğrulama dosyası yayında: ' + r.url); loadTikTok(); } catch (err) { toast(err.message, true); }
+  }
+});
+(function ttReturn() {
+  const q = new URLSearchParams(location.search); const r = q.get('tiktok'); if (!r) return;
+  history.replaceState(null, '', '/' + location.hash);
+  setTimeout(() => {
+    if (r === 'ok') toast('TikTok hesabı bağlandı');
+    else if (r === 'iptal') toast('TikTok bağlantısı iptal edildi', true);
+    else if (r === 'uygulama') toast('Önce TikTok uygulama bilgileri Railway\'e eklenmeli', true);
+    else toast(q.get('m') || 'TikTok bağlanamadı', true);
+  }, 500);
+})();

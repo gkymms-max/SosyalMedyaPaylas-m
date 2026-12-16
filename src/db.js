@@ -27,5 +27,9 @@ CREATE TABLE IF NOT EXISTS posts (
 if (!db.prepare('PRAGMA table_info(posts)').all().some((c) => c.name === 'extra_files')) {
   db.exec('ALTER TABLE posts ADD COLUMN extra_files TEXT');
 }
+// TikTok: dikey (1080x1920) görseller ve paylaşım kimliği
+for (const col of ['tiktok_files', 'tt_publish_id']) {
+  if (!db.prepare('PRAGMA table_info(posts)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE posts ADD COLUMN ${col} TEXT`);
+}
 
 module.exports = db;

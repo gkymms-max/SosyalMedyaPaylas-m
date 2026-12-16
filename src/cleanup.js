@@ -26,8 +26,8 @@ function sweep(dir, shouldDelete) {
 function cleanup() {
   const now = Date.now();
   const keep = new Set(); const old = new Set();
-  for (const p of db.prepare('SELECT image_file, extra_files, status, scheduled_at FROM posts').all()) {
-    const files = [p.image_file, ...(p.extra_files ? p.extra_files.split(',') : [])].filter(Boolean);
+  for (const p of db.prepare('SELECT image_file, extra_files, tiktok_files, status, scheduled_at FROM posts').all()) {
+    const files = [p.image_file, ...(p.extra_files ? p.extra_files.split(',') : []), ...(p.tiktok_files ? p.tiktok_files.split(',') : [])].filter(Boolean);
     const expired = p.status === 'paylasildi' && now - new Date(p.scheduled_at).getTime() > 30 * DAY;
     files.forEach((f) => (expired ? old : keep).add(f));
   }
