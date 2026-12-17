@@ -253,7 +253,7 @@ app.get('/api/ayarlar', wrap((req, res) => res.json({
   diskMB: usage(),
   hasLogo: ['logo.png', 'logo.jpg', 'logo.webp'].some((f) => fs.existsSync(path.join(cfg.ASSETS_DIR, f))),
   hasMusic: ['muzik.mp3', 'muzik.m4a', 'muzik.aac', 'muzik.wav'].some((f) => fs.existsSync(path.join(cfg.ASSETS_DIR, f))),
-  sources: { unsplash: !!cfg.keys.unsplash, pexels: !!cfg.keys.pexels, pixabay: !!cfg.keys.pixabay, wikimedia: true },
+  sources: { unsplash: !!cfg.keys.unsplash, pexels: !!cfg.keys.pexels, pixabay: false, wikimedia: true },
   meta: (() => {
     const c = metaApi.creds();
     return { page: !!c.pageId, ig: !!c.igUserId, token: !!c.pageToken, via: c.via, pageName: c.pageName || null, igUsername: c.igUsername || null, appReady: metaApi.appReady(), publicUrl: cfg.PUBLIC_URL || null };

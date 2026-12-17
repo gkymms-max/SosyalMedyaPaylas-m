@@ -111,7 +111,8 @@ async function fromWikimedia(q) {
   return out;
 }
 
-const SOURCES = [fromUnsplash, fromPexels, fromPixabay, fromWikimedia];
+// Pixabay kapatıldı (alakasız görseller getiriyordu)
+const SOURCES = [fromUnsplash, fromPexels, fromWikimedia];
 
 async function findCandidates(query) {
   const results = await Promise.allSettled(SOURCES.map((s) => s(query)));

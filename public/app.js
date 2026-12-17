@@ -481,7 +481,7 @@ function renderSettings() {
     + '<div id="metaOut"></div>';
   if (document.activeElement !== $('#tpl')) $('#tpl').value = s.captionTemplate;
   $('#credit').checked = s.addCredit; tplPreview(); loadTikTok();
-  const src = [['Pexels', s.sources.pexels, 'Profesyonel, modern fotoğraflar'], ['Unsplash', s.sources.unsplash, 'Yüksek çözünürlüklü manzaralar'], ['Pixabay', s.sources.pixabay, 'Geniş ücretsiz arşiv'], ['Wikimedia', true, 'Seçkin kaliteli görseller']];
+  const src = [['Pexels', s.sources.pexels, 'Profesyonel, modern fotoğraflar'], ['Unsplash', s.sources.unsplash, 'Yüksek çözünürlüklü manzaralar'], ['Wikimedia', true, 'Seçkin kaliteli görseller']];
   $('#sources').innerHTML = src.map(([n, ok, d]) => `<div class="src"><b>${n}</b><small>${d}</small><span class="badge ${ok ? 'b-ready' : 'b-warn'}">${ok ? 'Aktif' : 'Anahtar gerekli'}</span></div>`).join('');
 }
 function tplPreview() {
