@@ -6,13 +6,18 @@ const { keys } = require('./config');
 const cities = require('./cities');
 const { shrinkBuffer } = require('./thumbs');
 
-const UA = 'SosyalPaylasim/1.0 (image fetcher)';
+// Wikimedia kuralı: tanımlayıcı User-Agent (site adresiyle) yoksa 429 veriyor
+const UA = `LinaPost/1.1 (${process.env.PUBLIC_URL || 'https://paylasim.ozayprice.com'}; sevkiyat gorsel arama) node-fetch`;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MIN_W = 1080;
 
 async function getJson(url, headers = {}) {
-  const r = await fetch(url, { headers: { 'User-Agent': UA, ...headers } });
-  if (!r.ok) throw new Error(`${new URL(url).host} ${r.status}`);
-  return r.json();
+  for (let i = 0; ; i++) {
+    const r = await fetch(url, { headers: { 'User-Agent': UA, 'Api-User-Agent': UA, ...headers } });
+    if (r.status === 429 && i < 2) { await sleep(1500 * (i + 1)); continue; } // kısa bekleyip tekrar dene
+    if (!r.ok) throw new Error(`${new URL(url).host} ${r.status}`);
+    return r.json();
+  }
 }
 
 async function fromUnsplash(q) {
@@ -62,7 +67,7 @@ async function fromPixabay(q) {
 async function wikimediaSearch(q, extra, limit = 50) {
   const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6'
     + `&gsrlimit=${limit}&gsrsearch=${encodeURIComponent(q + ' filetype:bitmap ' + extra)}`
-    + '&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=2400';
+    + '&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1920';
   const j = await getJson(url);
   return Object.values((j.query && j.query.pages) || {});
 }
@@ -81,7 +86,7 @@ function wikiItem(p, score, minW) {
   if (date && Number(date[1]) < 1990) return null;
   const artist = ((md.Artist && md.Artist.value) || 'Wikimedia').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
   const big = ii.thumburl || ii.url;
-  const thumb = ii.thumburl ? ii.thumburl.replace(/\/\d+px-/, '/480px-') : big;
+  const thumb = ii.thumburl ? ii.thumburl.replace(/\/\d+px-/, '/500px-') : big;
   const landscape = ii.width >= ii.height ? 10 : 0;
   return {
     id: 'wikimedia:' + p.pageid,
@@ -100,7 +105,10 @@ async function fromWikimedia(q) {
     [q, 'incategory:Quality_images', 50, 1600],
     [q, '', 20, 2000],
   ];
-  const results = await Promise.allSettled(tries.map(([qq, extra]) => wikimediaSearch(qq, extra)));
+  const results = [];
+  for (const [qq, extra] of tries) { // sırayla: Wikimedia hız sınırına takılmasın
+    try { results.push({ status: 'fulfilled', value: await wikimediaSearch(qq, extra) }); } catch (e) { results.push({ status: 'rejected', reason: e }); }
+  }
   const out = [];
   results.forEach((r, i) => {
     if (r.status !== 'fulfilled') return;
