@@ -59,8 +59,22 @@ async function api(pathPart, body, tok) {
     body: JSON.stringify(body || {}),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || (j.error && j.error.code && j.error.code !== 'ok')) throw new Error('TikTok: ' + ((j.error && (j.error.message || j.error.code)) || r.status));
+  if (!r.ok || (j.error && j.error.code && j.error.code !== 'ok')) {
+    const e = new Error('TikTok: ' + ((j.error && j.error.code) ? `[${j.error.code}] ` : '') + ((j.error && j.error.message) || r.status));
+    e.code = j.error && j.error.code; throw e;
+  }
   return j.data || {};
+}
+
+// Onaylanmamış (denetimden geçmemiş) uygulama sadece "Sadece ben" paylaşabilir:
+// herkese açık seçiliyse bu hatada otomatik olarak SELF_ONLY ile tekrar dener.
+async function initPost(pathPart, body) {
+  try { return await api(pathPart, body); } catch (e) {
+    const unaudited = /unaudited|integration guidelines|privacy_level/i.test(String(e.code) + ' ' + e.message);
+    if (!unaudited || body.post_info.privacy_level === 'SELF_ONLY') throw e;
+    body.post_info.privacy_level = 'SELF_ONLY';
+    return api(pathPart, body);
+  }
 }
 
 async function userInfo(tok) {
@@ -94,7 +108,7 @@ async function postPhotos(images, caption, base = PUBLIC_URL) {
   if (info.privacyOptions.length && !info.privacyOptions.includes(privacy)) privacy = info.privacyOptions.includes('SELF_ONLY') ? 'SELF_ONLY' : info.privacyOptions[0];
   const lines = caption.split('\n').map((s) => s.trim()).filter(Boolean);
   const title = (lines[0] || '').slice(0, 90);
-  const d = await api('/v2/post/publish/content/init/', {
+  const d = await initPost('/v2/post/publish/content/init/', {
     post_info: {
       title, description: caption.slice(0, 4000), privacy_level: privacy,
       disable_comment: !!c.disableComment || info.commentDisabled, auto_add_music: c.autoMusic !== false,
@@ -123,7 +137,7 @@ async function postVideo(file, caption, base = PUBLIC_URL) {
   const info = await creatorInfo();
   let privacy = c.privacy || 'SELF_ONLY';
   if (info.privacyOptions.length && !info.privacyOptions.includes(privacy)) privacy = info.privacyOptions.includes('SELF_ONLY') ? 'SELF_ONLY' : info.privacyOptions[0];
-  const d = await api('/v2/post/publish/video/init/', {
+  const d = await initPost('/v2/post/publish/video/init/', {
     post_info: {
       title: caption.slice(0, 2200), privacy_level: privacy,
       disable_comment: !!c.disableComment || info.commentDisabled, disable_duet: true, disable_stitch: true,
